@@ -1,0 +1,75 @@
+<section id="contacto" class="section contact" aria-labelledby="contacto-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="eyebrow">Contacto</p>
+      <h2 id="contacto-title" class="section-title">Encuentra tu aroma</h2>
+      <p class="section-lead">
+        Escríbenos para pedidos, ventas por mayor, regalos corporativos o fechas de talleres.
+      </p>
+    </header>
+
+    <div class="grid">
+      <div class="info reveal">
+        <dl>
+          <div class="row">
+            <dt><app-icon name="map-pin" /> Dirección</dt>
+            <dd>
+              {{ b.location }}<br />
+              <span class="muted">Despacho a domicilio en todo Chile</span><br />
+              <a class="text-link small" [href]="b.mapLinkUrl" target="_blank" rel="noopener">
+                Abrir en Google Maps <app-icon name="external" />
+              </a>
+            </dd>
+          </div>
+
+          <div class="row">
+            <dt><app-icon name="clock" /> Horario de atención</dt>
+            <dd>
+              <ul class="hours">
+                @for (h of hours; track h.days) {
+                  <li><span>{{ h.days }}</span><span>{{ h.time }}</span></li>
+                }
+              </ul>
+            </dd>
+          </div>
+
+          <div class="row">
+            <dt><app-icon name="phone" /> Teléfono / WhatsApp</dt>
+            <dd><a [href]="'tel:+' + b.whatsappNumber">{{ b.whatsappDisplay }}</a></dd>
+          </div>
+
+          <div class="row">
+            <dt><app-icon name="mail" /> Correo</dt>
+            <dd><a [href]="'mailto:' + b.email">{{ b.email }}</a></dd>
+          </div>
+
+          <div class="row">
+            <dt><app-icon name="instagram" /> Redes</dt>
+            <dd class="social">
+              <a [href]="b.instagramUrl" target="_blank" rel="noopener">
+                <app-icon name="instagram" /> {{ b.instagramHandle }}
+              </a>
+              <a [href]="b.websiteUrl" target="_blank" rel="noopener">
+                <app-icon name="globe" /> amandoesencias.cl
+              </a>
+            </dd>
+          </div>
+        </dl>
+
+        <a class="btn btn-primary btn-lg cta" [href]="waLink" target="_blank" rel="noopener">
+          <app-icon name="whatsapp" />
+          Escríbenos por WhatsApp
+        </a>
+      </div>
+
+      <div class="map reveal">
+        <iframe
+          title="Mapa de Machalí, Región de O'Higgins"
+          src="https://www.google.com/maps?q=Machal%C3%AD%2C%20O%27Higgins%2C%20Chile&z=13&output=embed"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+</section>

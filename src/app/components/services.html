@@ -1,0 +1,45 @@
+<section id="servicios" class="section services" aria-labelledby="servicios-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="eyebrow">Nuestros aromas</p>
+      <h2 id="servicios-title" class="section-title">Productos y servicios</h2>
+      <p class="section-lead">
+        Fragancias para tu hogar, tu auto y tu negocio, y la posibilidad de crear tu propia marca.
+      </p>
+    </header>
+
+    <ul class="cards">
+      @for (s of services; track s.title) {
+        <li class="card reveal">
+          @if (s.image) {
+            <div class="media">
+              <img [ngSrc]="s.image" width="720" height="720" [alt]="s.title + ' de Amando Esencias'" />
+            </div>
+          } @else {
+            <div class="media media-icon">
+              <app-icon [name]="s.icon!" />
+            </div>
+          }
+          <div class="body">
+            <h3>{{ s.title }}</h3>
+            <p class="desc">{{ s.description }}</p>
+            <div class="foot">
+              <span class="price">{{ s.price }}</span>
+              <a class="text-link" [href]="s.link" target="_blank" rel="noopener"
+                 [attr.aria-label]="'Consultar por WhatsApp sobre ' + s.title">
+                Consultar <app-icon name="arrow-right" />
+              </a>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <p class="catalog">
+      <a class="btn btn-ghost" [href]="catalogUrl" target="_blank" rel="noopener">
+        <app-icon name="file-down" />
+        Descargar catálogo de aromas (PDF)
+      </a>
+    </p>
+  </div>
+</section>

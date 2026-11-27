@@ -1,0 +1,44 @@
+<section id="opiniones" class="section testimonials" aria-labelledby="opiniones-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="eyebrow">Opiniones</p>
+      <h2 id="opiniones-title" class="section-title">Lo que dicen de nuestros aromas</h2>
+      <p class="section-lead">
+        Experiencias reales de clientas y asistentes a nuestros talleres, publicadas en Instagram.
+      </p>
+    </header>
+
+    <ul class="list">
+      @for (t of items; track t.url) {
+        <li class="reveal">
+          <figure class="card" [class.case]="t.kind === 'case'">
+            <div class="top">
+              <app-icon name="quote" class="mark" />
+              <span class="tag">{{ t.kind === 'case' ? 'Caso real' : 'Instagram' }}</span>
+            </div>
+            <blockquote [attr.cite]="t.url">
+              <p>{{ t.kind === 'case' ? t.quote : '“' + t.quote + '”' }}</p>
+            </blockquote>
+            <figcaption>
+              <span class="avatar" aria-hidden="true">{{ t.name.charAt(0) }}</span>
+              <span class="who">
+                <strong>{{ t.name }}</strong>
+                <span>{{ t.role }}</span>
+              </span>
+            </figcaption>
+            <a class="source" [href]="t.url" target="_blank" rel="noopener">
+              {{ t.source }} <app-icon name="external" />
+            </a>
+          </figure>
+        </li>
+      }
+    </ul>
+
+    <p class="more">
+      <a class="btn btn-light" [href]="b.instagramUrl" target="_blank" rel="noopener">
+        <app-icon name="instagram" />
+        Ver más opiniones en Instagram
+      </a>
+    </p>
+  </div>
+</section>

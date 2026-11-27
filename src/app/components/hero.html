@@ -1,0 +1,52 @@
+<section id="inicio" class="hero" aria-labelledby="hero-title">
+  <div class="container grid">
+    <div class="copy">
+      <p class="eyebrow">Marketing olfativo</p>
+      <h1 id="hero-title">{{ b.name }}</h1>
+      <p class="tagline">{{ b.tagline }}</p>
+      <p class="desc">{{ b.description }}</p>
+
+      <div class="actions">
+        <a class="btn btn-primary btn-lg" [href]="waLink" target="_blank" rel="noopener">
+          <app-icon name="whatsapp" />
+          Pide tu aroma por WhatsApp
+        </a>
+        <a class="text-link" href="#servicios">
+          Ver productos y servicios
+          <app-icon name="arrow-right" />
+        </a>
+      </div>
+
+      <ul class="trust">
+        <li><app-icon name="truck" /> Envíos a todo Chile</li>
+        <li><app-icon name="users" /> +30 mil seguidores</li>
+        <li><app-icon name="flask" /> Talleres de aromas</li>
+      </ul>
+    </div>
+
+    <div class="visual">
+      <svg class="branch" viewBox="0 0 160 220" aria-hidden="true">
+        <path d="M30 210 C 50 150, 70 100, 130 20" />
+        <ellipse cx="56" cy="150" rx="18" ry="7" transform="rotate(-50 56 150)" />
+        <ellipse cx="44" cy="128" rx="18" ry="7" transform="rotate(40 44 128)" />
+        <ellipse cx="80" cy="108" rx="18" ry="7" transform="rotate(-45 80 108)" />
+        <ellipse cx="68" cy="84" rx="18" ry="7" transform="rotate(35 68 84)" />
+        <ellipse cx="104" cy="66" rx="17" ry="6.5" transform="rotate(-40 104 66)" />
+        <ellipse cx="96" cy="44" rx="16" ry="6" transform="rotate(30 96 44)" />
+      </svg>
+      <div class="arch">
+        <img
+          ngSrc="/img/hero.webp"
+          width="900"
+          height="900"
+          priority
+          alt="Home spray Mango Tentación de Amando Esencias sobre un sofá, con una planta de fondo"
+        />
+      </div>
+      <p class="badge">
+        <span class="badge-title">Mango Tentación</span>
+        <span class="badge-sub">Tropical, dulce y jugoso</span>
+      </p>
+    </div>
+  </div>
+</section>
