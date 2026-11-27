@@ -1,0 +1,52 @@
+<dialog #dialog class="result" aria-labelledby="pay-title" aria-describedby="pay-desc">
+  @switch (outcome()) {
+    @case ('loading') {
+      <p class="status" role="status"><span class="spinner" aria-hidden="true"></span> Confirmando tu pago…</p>
+      <h2 id="pay-title" class="visually-hidden">Confirmando pago</h2>
+      <p id="pay-desc" class="visually-hidden">Espera un momento.</p>
+    }
+    @case ('approved') {
+      <div class="icon ok" aria-hidden="true"><app-icon name="check" /></div>
+      <h2 id="pay-title">¡Gracias por tu compra!</h2>
+      <p id="pay-desc">Tu pago fue aprobado. Pedido <strong>N° {{ shortId() }}</strong> por <strong>{{ total() }}</strong>.</p>
+      <ul class="items">
+        @for (i of order()?.items ?? []; track $index) {
+          <li>{{ i.qty }} × {{ i.title }}</li>
+        }
+      </ul>
+      <p class="note">
+        {{ order()?.delivery === 'retiro'
+          ? 'Te contactaremos por WhatsApp para coordinar el retiro en Machalí.'
+          : 'Te avisaremos cuando despachemos tu pedido (envío por pagar).' }}
+      </p>
+      <a class="btn btn-primary" [href]="waLink()" target="_blank" rel="noopener">
+        <app-icon name="whatsapp" /> Enviar comprobante por WhatsApp
+      </a>
+      <button type="button" class="btn btn-ghost" (click)="close()">Seguir navegando</button>
+    }
+    @case ('pending') {
+      <div class="icon wait" aria-hidden="true"><app-icon name="clock" /></div>
+      <h2 id="pay-title">Tu pago está en revisión</h2>
+      <p id="pay-desc">
+        Pedido <strong>N° {{ shortId() }}</strong>. Mercado Pago está procesando el pago; te confirmaremos apenas se apruebe.
+      </p>
+      <a class="btn btn-primary" [href]="waLink()" target="_blank" rel="noopener">
+        <app-icon name="whatsapp" /> Escríbenos por WhatsApp
+      </a>
+      <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
+    }
+    @case ('failed') {
+      <div class="icon bad" aria-hidden="true"><app-icon name="x" /></div>
+      <h2 id="pay-title">El pago no se completó</h2>
+      <p id="pay-desc">No se realizó ningún cobro. Tus productos siguen en el carro para que lo intentes nuevamente.</p>
+      <button type="button" class="btn btn-primary" (click)="retry()"><app-icon name="cart" /> Volver al carro</button>
+      <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
+    }
+    @case ('unknown') {
+      <div class="icon wait" aria-hidden="true"><app-icon name="clock" /></div>
+      <h2 id="pay-title">No pudimos confirmar tu pago</h2>
+      <p id="pay-desc">Revisa tu conexión. Si el pago se realizó, te llegará el comprobante de Mercado Pago a tu correo.</p>
+      <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
+    }
+  }
+</dialog>

@@ -1,0 +1,69 @@
+<article class="card" [class.soldout]="!product().inStock" [attr.aria-labelledby]="'p-' + product().id">
+  <div class="media">
+    @if (product().image; as img) {
+      <img [ngSrc]="img" width="600" height="600" [alt]="product().name" />
+    } @else {
+      <div class="placeholder" aria-hidden="true"><app-icon name="package" /></div>
+    }
+    @if (regular()) {
+      <span class="badge">Oferta</span>
+    }
+    @if (!product().inStock) {
+      <span class="badge badge-out">Agotado</span>
+    }
+  </div>
+
+  <div class="body">
+    <h3 [id]="'p-' + product().id">{{ product().name }}</h3>
+    <p class="desc">{{ product().description }}</p>
+
+    @if (product().variants.length > 1) {
+      <fieldset class="variants">
+        <legend>Formato</legend>
+        @for (v of product().variants; track v.id) {
+          <label class="pill">
+            <input type="radio" [name]="'fmt-' + product().id" [value]="v.id"
+                   [checked]="variant().id === v.id" (change)="variantId.set(v.id)" />
+            <span>{{ v.label }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (product().aromaRequired && product().inStock) {
+      <div class="field">
+        <label [for]="'aroma-' + product().id">Aroma</label>
+        <select [id]="'aroma-' + product().id" [value]="aroma()" (change)="onAroma($any($event.target).value)"
+                [attr.aria-invalid]="showError()" [attr.aria-describedby]="showError() ? 'err-' + product().id : null">
+          <option value="">Elige un aroma</option>
+          @for (g of aromaGroups; track g.label) {
+            <optgroup [label]="g.label">
+              @for (a of g.aromas; track a) {
+                <option [value]="a">{{ a }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+        @if (showError()) {
+          <p class="error" [id]="'err-' + product().id" role="alert">Elige un aroma para agregarlo al carro.</p>
+        }
+      </div>
+    }
+
+    <div class="foot">
+      <p class="price">
+        @if (regular(); as r) {
+          <s><span class="visually-hidden">Precio normal </span>{{ r }}</s>
+        }
+        <strong>{{ price() }}</strong>
+      </p>
+      @if (product().inStock) {
+        <button type="button" class="btn btn-primary add" (click)="add()">
+          <app-icon name="cart" /> Agregar
+        </button>
+      } @else {
+        <button type="button" class="btn btn-ghost add" disabled>Agotado</button>
+      }
+    </div>
+  </div>
+</article>

@@ -1,11 +1,25 @@
-// Despliegue en Cloudflare (Workers con archivos estáticos).
-// Publicar: npm run build && npx wrangler deploy
+// Despliegue en Cloudflare: la landing (archivos estáticos) + el servidor de pagos (/api/*).
+//   Desarrollo local:  npm run dev:cf          (usa .dev.vars y una base D1 local)
+//   Publicar:          npm run deploy
+//   Secretos:          npx wrangler secret put MP_ACCESS_TOKEN   (y MP_WEBHOOK_SECRET)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "amando-esencias",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-26",
   "assets": {
     "directory": "./dist/21-amandoescencias/browser",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "amando-esencias-pedidos",
+      "database_id": "bed2365e-b459-4fc2-9583-005755494b64",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
 }

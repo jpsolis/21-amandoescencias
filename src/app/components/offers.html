@@ -35,16 +35,20 @@
               <s><span class="visually-hidden">Precio normal </span>{{ o.regular }}</s>
               <strong><span class="visually-hidden">Precio oferta </span>{{ o.sale }}</strong>
             </p>
-            <a class="btn" [class.btn-primary]="o.inStock" [class.btn-ghost]="!o.inStock"
-               [href]="o.link" target="_blank" rel="noopener">
-              <app-icon name="whatsapp" />
-              {{ o.inStock ? 'Pedir por WhatsApp' : 'Avísame cuando llegue' }}
-            </a>
+            @if (o.inStock) {
+              <button type="button" class="btn btn-primary" (click)="addToCart(o.id, o.variantId)">
+                <app-icon name="cart" /> Agregar al carro
+              </button>
+            } @else {
+              <a class="btn btn-ghost" [href]="o.notifyLink" target="_blank" rel="noopener">
+                <app-icon name="whatsapp" /> Avísame cuando llegue
+              </a>
+            }
           </div>
         </li>
       }
     </ul>
 
-    <p class="note">Precios y stock según la tienda amandoesencias.cl. Confirma disponibilidad por WhatsApp.</p>
+    <p class="note">Indica los aromas que prefieres para tu pack en los comentarios al finalizar la compra.</p>
   </div>
 </section>

@@ -6,7 +6,8 @@
 export type IconName =
   | 'map-pin' | 'clock' | 'phone' | 'mail' | 'instagram' | 'globe'
   | 'arrow-right' | 'file-down' | 'shirt' | 'flask' | 'truck' | 'users'
-  | 'quote' | 'external' | 'whatsapp' | 'leaf' | 'chevron-left' | 'chevron-right';
+  | 'quote' | 'external' | 'whatsapp' | 'leaf' | 'chevron-left' | 'chevron-right'
+  | 'cart' | 'plus' | 'minus' | 'trash' | 'x' | 'check' | 'lock' | 'package';
 
 /** Mensajes de la barra de anuncio superior. */
 export const ANNOUNCEMENTS = ['Envíos a todo Chile', 'Talleres de aromas', 'Venta por mayor y marca propia'];
@@ -123,53 +124,5 @@ export const TESTIMONIALS: Testimonial[] = [
     source: 'Comentario en Instagram · sept. 2026',
     url: 'https://www.instagram.com/p/DdSlDZHMkGq/',
     kind: 'comment',
-  },
-];
-
-export interface Offer {
-  name: string;
-  contents: string;
-  regularPrice: number;
-  salePrice: number;
-  image: string;
-  inStock: boolean;
-}
-
-/**
- * Packs en oferta según amandoesencias.cl (precios y stock revisados el 27-11-2026).
- * Actualiza `inStock` y los precios cuando cambien en la tienda.
- */
-export const OFFERS: Offer[] = [
-  {
-    name: 'Pack Aura Esencial',
-    contents: 'Home spray, difusor de varillas y aroma para auto',
-    regularPrice: 29970,
-    salePrice: 25900,
-    image: '/img/packs.webp',
-    inStock: true,
-  },
-  {
-    name: 'Pack Trío de aromas',
-    contents: 'Tres home spray de 250 ml en aromas a elección',
-    regularPrice: 29970,
-    salePrice: 24900,
-    image: '/img/pack-trio.webp',
-    inStock: true,
-  },
-  {
-    name: 'Pack Suspiro de Esencias',
-    contents: 'Home spray, vela aromática y difusor de varillas',
-    regularPrice: 31970,
-    salePrice: 26900,
-    image: '/img/pack-suspiro.webp',
-    inStock: false,
-  },
-  {
-    name: 'Pack Pasión Olfativa',
-    contents: 'Home spray de 500 ml, vela aromática y difusor ámbar',
-    regularPrice: 41970,
-    salePrice: 35900,
-    image: '/img/pack-pasion.webp',
-    inStock: false,
   },
 ];

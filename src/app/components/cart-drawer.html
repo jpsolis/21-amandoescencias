@@ -1,0 +1,150 @@
+<dialog #dialog class="drawer" aria-labelledby="cart-title" (close)="close()" (click)="onBackdrop($event)">
+  <div class="panel">
+    <header class="top">
+      @if (view() === 'checkout') {
+        <button type="button" class="icon-btn" (click)="view.set('cart')" aria-label="Volver al carro">
+          <app-icon name="chevron-left" />
+        </button>
+      }
+      <h2 id="cart-title">{{ view() === 'cart' ? 'Tu carro' : 'Datos de compra' }}</h2>
+      <button type="button" class="icon-btn" (click)="close()" aria-label="Cerrar carro">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    @if (cart.lines().length === 0) {
+      <div class="empty">
+        <app-icon name="cart" />
+        <p>Tu carro está vacío.</p>
+        <button type="button" class="btn btn-primary" (click)="goShop()">Ver la tienda</button>
+      </div>
+    } @else if (view() === 'cart') {
+      <ul class="lines">
+        @for (l of cart.lines(); track l.key) {
+          <li class="line">
+            <div class="thumb">
+              @if (l.product.image; as img) {
+                <img [ngSrc]="img" width="600" height="600" alt="" />
+              } @else {
+                <app-icon name="package" />
+              }
+            </div>
+            <div class="info">
+              <p class="name">{{ l.product.name }}</p>
+              <p class="meta">
+                {{ l.variant.label !== 'Pack' ? l.variant.label : '' }}{{ l.aroma ? (l.variant.label !== 'Pack' ? ' · ' : '') + l.aroma : '' }}
+              </p>
+              @if (!l.product.inStock) {
+                <p class="warn">Agotado: quítalo para continuar.</p>
+              }
+              <div class="qty" role="group" [attr.aria-label]="'Cantidad de ' + l.product.name">
+                <button type="button" (click)="cart.setQty(l.key, l.qty - 1)"
+                        [attr.aria-label]="l.qty === 1 ? 'Quitar ' + l.product.name : 'Restar uno'">
+                  <app-icon [name]="l.qty === 1 ? 'trash' : 'minus'" />
+                </button>
+                <span aria-live="polite">{{ l.qty }}</span>
+                <button type="button" (click)="cart.setQty(l.key, l.qty + 1)" [disabled]="l.qty >= maxQty" aria-label="Sumar uno">
+                  <app-icon name="plus" />
+                </button>
+              </div>
+            </div>
+            <div class="right">
+              <p class="subtotal">{{ fmt(l.subtotal) }}</p>
+              <button type="button" class="remove" (click)="cart.remove(l.key)" [attr.aria-label]="'Eliminar ' + l.product.name">
+                Eliminar
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <footer class="summary">
+        <p class="total"><span>Subtotal</span><strong>{{ totalLabel() }}</strong></p>
+        <p class="ship"><app-icon name="truck" /> Envío por pagar al recibir, o retiro gratis en Machalí.</p>
+        <button type="button" class="btn btn-primary btn-block" [disabled]="cart.hasUnavailable()" (click)="view.set('checkout')">
+          Continuar con la compra
+        </button>
+      </footer>
+    } @else {
+      <form class="checkout" [formGroup]="form" (ngSubmit)="pay()" novalidate>
+        <div class="fields">
+          <div class="field">
+            <label for="co-name">Nombre y apellido <span aria-hidden="true">*</span></label>
+            <input id="co-name" formControlName="name" autocomplete="name" required
+                   [attr.aria-invalid]="invalid('name')" aria-describedby="co-name-err" />
+            @if (invalid('name')) { <p class="error" id="co-name-err">Ingresa tu nombre y apellido.</p> }
+          </div>
+          <div class="field">
+            <label for="co-email">Correo <span aria-hidden="true">*</span></label>
+            <input id="co-email" type="email" formControlName="email" autocomplete="email" inputmode="email" required
+                   [attr.aria-invalid]="invalid('email')" aria-describedby="co-email-err" />
+            @if (invalid('email')) { <p class="error" id="co-email-err">Ingresa un correo válido, ej: nombre&#64;correo.cl</p> }
+          </div>
+          <div class="field">
+            <label for="co-phone">Teléfono <span aria-hidden="true">*</span></label>
+            <input id="co-phone" type="tel" formControlName="phone" autocomplete="tel" inputmode="tel" placeholder="+56 9 1234 5678" required
+                   [attr.aria-invalid]="invalid('phone')" aria-describedby="co-phone-err" />
+            @if (invalid('phone')) { <p class="error" id="co-phone-err">Ingresa un teléfono de al menos 8 dígitos.</p> }
+          </div>
+
+          <fieldset class="delivery">
+            <legend>Entrega</legend>
+            <label class="option">
+              <input type="radio" formControlName="delivery" value="envio" />
+              <span><strong>Envío a domicilio</strong> Por pagar al recibir (Starken o Chilexpress)</span>
+            </label>
+            <label class="option">
+              <input type="radio" formControlName="delivery" value="retiro" />
+              <span><strong>Retiro en Machalí</strong> Gratis, coordinamos por WhatsApp</span>
+            </label>
+          </fieldset>
+
+          @if (form.controls.delivery.value === 'envio') {
+            <div class="field">
+              <label for="co-region">Región <span aria-hidden="true">*</span></label>
+              <select id="co-region" formControlName="region" autocomplete="address-level1" required
+                      [attr.aria-invalid]="invalid('region')" aria-describedby="co-region-err">
+                <option value="">Elige tu región</option>
+                @for (r of regions; track r) { <option [value]="r">{{ r }}</option> }
+              </select>
+              @if (invalid('region')) { <p class="error" id="co-region-err">Elige tu región.</p> }
+            </div>
+            <div class="field">
+              <label for="co-comuna">Comuna <span aria-hidden="true">*</span></label>
+              <input id="co-comuna" formControlName="comuna" autocomplete="address-level2" required
+                     [attr.aria-invalid]="invalid('comuna')" aria-describedby="co-comuna-err" />
+              @if (invalid('comuna')) { <p class="error" id="co-comuna-err">Ingresa tu comuna.</p> }
+            </div>
+            <div class="field">
+              <label for="co-address">Dirección <span aria-hidden="true">*</span></label>
+              <input id="co-address" formControlName="address" autocomplete="street-address" placeholder="Calle, número, depto." required
+                     [attr.aria-invalid]="invalid('address')" aria-describedby="co-address-err" />
+              @if (invalid('address')) { <p class="error" id="co-address-err">Ingresa calle y número.</p> }
+            </div>
+          }
+
+          <div class="field">
+            <label for="co-notes">Comentarios (opcional)</label>
+            <textarea id="co-notes" formControlName="notes" rows="3" aria-describedby="co-notes-help"></textarea>
+            <p class="help" id="co-notes-help">Si compraste un pack, indícanos aquí los aromas que prefieres.</p>
+          </div>
+        </div>
+
+        <footer class="summary">
+          <p class="total"><span>Total productos</span><strong>{{ totalLabel() }}</strong></p>
+          @if (submitError()) {
+            <p class="error submit-error" role="alert">{{ submitError() }}</p>
+          }
+          <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting()">
+            @if (submitting()) {
+              <span class="spinner" aria-hidden="true"></span> Conectando con Mercado Pago…
+            } @else {
+              <app-icon name="lock" /> Pagar {{ totalLabel() }} con Mercado Pago
+            }
+          </button>
+          <p class="secure">Serás redirigido a Mercado Pago para pagar de forma segura.</p>
+        </footer>
+      </form>
+    }
+  </div>
+</dialog>

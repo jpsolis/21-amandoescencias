@@ -1,0 +1,30 @@
+<section id="tienda" class="section shop" aria-labelledby="tienda-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="eyebrow">Tienda en línea</p>
+      <h2 id="tienda-title" class="section-title">Compra tus aromas</h2>
+      <p class="section-lead">
+        Elige formato y aroma, agrégalos al carro y paga de forma segura con Mercado Pago.
+      </p>
+    </header>
+
+    <div class="filters" role="group" aria-label="Filtrar productos por categoría">
+      <button type="button" class="chip" [attr.aria-pressed]="filter() === 'todos'" (click)="filter.set('todos')">Todos</button>
+      @for (c of categories; track c.id) {
+        <button type="button" class="chip" [attr.aria-pressed]="filter() === c.id" (click)="filter.set(c.id)">
+          {{ c.label }}
+        </button>
+      }
+    </div>
+
+    <ul class="grid">
+      @for (p of products(); track p.id) {
+        <li><app-product-card [product]="p" /></li>
+      }
+    </ul>
+
+    <p class="shipping-note">
+      Envíos a todo Chile <strong>por pagar</strong> (Starken o Chilexpress) o retiro gratis en Machalí.
+    </p>
+  </div>
+</section>

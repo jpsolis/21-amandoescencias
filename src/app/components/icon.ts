@@ -29,6 +29,18 @@ import { IconName } from '../data/site.data';
           }
           @case ('globe') { <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/> }
           @case ('arrow-right') { <path d="M5 12h14M12 5l7 7-7 7"/> }
+          @case ('cart') {
+            <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+          }
+          @case ('plus') { <path d="M5 12h14M12 5v14"/> }
+          @case ('minus') { <path d="M5 12h14"/> }
+          @case ('trash') { <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/> }
+          @case ('x') { <path d="M18 6 6 18M6 6l12 12"/> }
+          @case ('check') { <path d="M20 6 9 17l-5-5"/> }
+          @case ('lock') { <rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/> }
+          @case ('package') {
+            <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/>
+          }
           @case ('chevron-left') { <path d="m15 18-6-6 6-6"/> }
           @case ('chevron-right') { <path d="m9 18 6-6-6-6"/> }
           @case ('file-down') {

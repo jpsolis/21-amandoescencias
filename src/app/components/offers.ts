@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
-import { OFFERS, whatsappLink } from '../data/site.data';
+import { whatsappLink } from '../data/site.data';
+import { PRODUCTS } from '../data/catalog';
+import { CartService, clp } from '../cart/cart.service';
 
-const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
-
-/** Carrusel horizontal de packs en oferta (precio normal tachado + precio oferta). */
+/** Carrusel horizontal de packs en oferta (desde el catálogo). Los disponibles se agregan al carro. */
 @Component({
   selector: 'app-offers',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,27 +14,37 @@ const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP',
   styleUrl: './offers.css',
 })
 export class Offers {
+  private readonly cart = inject(CartService);
   private readonly track = viewChild.required<ElementRef<HTMLUListElement>>('track');
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
 
-  // Disponibles primero.
-  protected readonly offers = [...OFFERS]
+  // Packs con precio rebajado; disponibles primero.
+  protected readonly offers = PRODUCTS.filter((p) => p.category === 'packs' && p.variants[0].regularPrice)
     .sort((a, b) => Number(b.inStock) - Number(a.inStock))
-    .map((o) => ({
-      ...o,
-      regular: clp.format(o.regularPrice),
-      sale: clp.format(o.salePrice),
-      discount: Math.round((1 - o.salePrice / o.regularPrice) * 100),
-      link: whatsappLink(
-        o.inStock
-          ? `Hola, vi su página web y quisiera pedir el ${o.name} en oferta.`
-          : `Hola, vi su página web. ¿Me avisan cuando vuelva el ${o.name}?`,
-      ),
-    }));
+    .map((p) => {
+      const v = p.variants[0];
+      const regular = v.regularPrice ?? v.price;
+      return {
+        id: p.id,
+        variantId: v.id,
+        name: p.name,
+        contents: p.description,
+        image: p.image ?? '/img/packs.webp',
+        inStock: p.inStock,
+        regular: clp.format(regular),
+        sale: clp.format(v.price),
+        discount: Math.round((1 - v.price / regular) * 100),
+        notifyLink: whatsappLink(`Hola, vi su página web. ¿Me avisan cuando vuelva el ${p.name}?`),
+      };
+    });
 
   constructor() {
     afterNextRender(() => this.updateEdges());
+  }
+
+  protected addToCart(productId: string, variantId: string): void {
+    this.cart.add(productId, variantId, null);
   }
 
   protected scroll(direction: 1 | -1): void {

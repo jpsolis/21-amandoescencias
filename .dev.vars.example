@@ -1,0 +1,5 @@
+# Copia este archivo como .dev.vars (no se sube a git) y completa con tus credenciales de PRUEBA.
+# Mercado Pago > Tus integraciones > Credenciales de prueba > Access Token
+MP_ACCESS_TOKEN=TEST-xxxxxxxxxxxxxxxx
+# Opcional: Mercado Pago > Webhooks > Clave secreta
+MP_WEBHOOK_SECRET=
