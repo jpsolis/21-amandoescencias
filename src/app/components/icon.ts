@@ -29,6 +29,8 @@ import { IconName } from '../data/site.data';
           }
           @case ('globe') { <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/> }
           @case ('arrow-right') { <path d="M5 12h14M12 5l7 7-7 7"/> }
+          @case ('chevron-left') { <path d="m15 18-6-6 6-6"/> }
+          @case ('chevron-right') { <path d="m9 18 6-6-6-6"/> }
           @case ('file-down') {
             <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/>
           }

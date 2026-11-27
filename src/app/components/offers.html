@@ -1,0 +1,50 @@
+<section id="ofertas" class="section offers" aria-labelledby="ofertas-title">
+  <div class="container">
+    <header class="head">
+      <div>
+        <p class="eyebrow">Para regalar</p>
+        <h2 id="ofertas-title" class="section-title">Packs en oferta</h2>
+      </div>
+      <div class="arrows">
+        <button type="button" class="arrow" aria-label="Ver packs anteriores" aria-controls="ofertas-track"
+                [disabled]="atStart()" (click)="scroll(-1)">
+          <app-icon name="chevron-left" />
+        </button>
+        <button type="button" class="arrow" aria-label="Ver más packs" aria-controls="ofertas-track"
+                [disabled]="atEnd()" (click)="scroll(1)">
+          <app-icon name="chevron-right" />
+        </button>
+      </div>
+    </header>
+
+    <ul #track id="ofertas-track" class="track" tabindex="0" aria-label="Packs en oferta, desplazable horizontalmente"
+        (scroll)="updateEdges()">
+      @for (o of offers; track o.name) {
+        <li class="card" [class.soldout]="!o.inStock">
+          <div class="media">
+            <img [ngSrc]="o.image" width="600" height="600" [alt]="o.name + ': ' + o.contents" />
+            <span class="badge">–{{ o.discount }}%</span>
+            @if (!o.inStock) {
+              <span class="badge badge-out">Agotado</span>
+            }
+          </div>
+          <div class="body">
+            <h3>{{ o.name }}</h3>
+            <p class="contents">{{ o.contents }}</p>
+            <p class="prices">
+              <s><span class="visually-hidden">Precio normal </span>{{ o.regular }}</s>
+              <strong><span class="visually-hidden">Precio oferta </span>{{ o.sale }}</strong>
+            </p>
+            <a class="btn" [class.btn-primary]="o.inStock" [class.btn-ghost]="!o.inStock"
+               [href]="o.link" target="_blank" rel="noopener">
+              <app-icon name="whatsapp" />
+              {{ o.inStock ? 'Pedir por WhatsApp' : 'Avísame cuando llegue' }}
+            </a>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <p class="note">Precios y stock según la tienda amandoesencias.cl. Confirma disponibilidad por WhatsApp.</p>
+  </div>
+</section>

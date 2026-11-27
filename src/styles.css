@@ -55,7 +55,7 @@
   --dur-fast: 160ms;
   --dur-base: 240ms;
 
-  --header-h: 72px;
+  --header-h: 120px;
   --container: 1160px;
 
   /* Capas */
@@ -67,6 +67,18 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --header-h: 108px;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --header-h: 68px;
+  }
 }
 
 html {
