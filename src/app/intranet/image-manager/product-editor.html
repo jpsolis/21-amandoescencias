@@ -1,0 +1,148 @@
+<dialog #dialog class="editor" aria-labelledby="ed-title" (close)="onClose()">
+  <form class="shell" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <header class="top">
+      <h2 id="ed-title">{{ isNew() ? 'Nuevo producto' : 'Editar producto' }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" aria-label="Cerrar sin guardar">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    <div class="body">
+      <!-- Imagen -->
+      <section class="block" aria-labelledby="ed-img">
+        <h3 id="ed-img">Imagen</h3>
+        <div class="image-row">
+          <div class="preview" [class.empty]="!image()">
+            @if (image(); as img) {
+              <img [src]="img" alt="Vista previa de la imagen del producto" />
+            } @else {
+              <app-icon name="image" />
+            }
+            @if (uploading()) {
+              <div class="busy" role="status"><span class="spinner" aria-hidden="true"></span> Subiendo…</div>
+            }
+          </div>
+          <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+            <app-icon name="upload" />
+            <p>Arrastra una imagen aquí o</p>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Elegir archivo
+              <input type="file" [accept]="accept" (change)="onFileInput($event)" [disabled]="uploading()" />
+            </label>
+            <p class="help">JPG, PNG, WebP o AVIF. Se ajusta a 1200 px y se convierte a WebP.</p>
+            @if (image()) {
+              <button type="button" class="link-btn" (click)="removeImage()">Quitar imagen</button>
+            }
+          </div>
+        </div>
+        @if (imageError()) {
+          <p class="error-text" role="alert">{{ imageError() }}</p>
+        }
+      </section>
+
+      <!-- Datos -->
+      <section class="block" aria-labelledby="ed-data">
+        <h3 id="ed-data">Datos</h3>
+        <div class="field">
+          <label for="ed-name">Título <span aria-hidden="true">*</span></label>
+          <input id="ed-name" formControlName="name" (input)="onNameInput()" required [attr.aria-invalid]="invalid('name')" />
+          @if (invalid('name')) { <p class="error-text">Escribe el título (2 a 80 caracteres).</p> }
+        </div>
+        <div class="field">
+          <label for="ed-desc">Descripción</label>
+          <textarea id="ed-desc" formControlName="description" rows="3" maxlength="300" aria-describedby="ed-desc-help"></textarea>
+          <p class="help" id="ed-desc-help">Una línea que se muestra bajo el título. Máx. 300 caracteres.</p>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="ed-cat">Categoría</label>
+            <select id="ed-cat" formControlName="category">
+              @for (c of categories; track c.id) { <option [value]="c.id">{{ c.label }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed-order">Orden</label>
+            <input id="ed-order" type="number" step="1" formControlName="sortOrder" inputmode="numeric"
+                   aria-describedby="ed-order-help" [attr.aria-invalid]="invalid('sortOrder')" />
+            <p class="help" id="ed-order-help">Menor número = aparece antes.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ed-id">Identificador</label>
+          <input id="ed-id" formControlName="id" (input)="onIdInput()" aria-describedby="ed-id-help" [attr.aria-invalid]="invalid('id')" />
+          <p class="help" id="ed-id-help">
+            {{ isNew() ? 'Se genera desde el título. Solo minúsculas, números y guiones.' : 'No se puede cambiar una vez creado.' }}
+          </p>
+        </div>
+      </section>
+
+      <!-- Formatos -->
+      <section class="block" aria-labelledby="ed-var">
+        <h3 id="ed-var">Formatos y precios</h3>
+        <p class="help">Precio de venta en pesos. Completa "Precio normal" solo si el producto está en oferta.</p>
+        <div formArrayName="variants" class="variants">
+          @for (g of variants.controls; track g; let i = $index) {
+            <fieldset class="variant" [formGroupName]="i">
+              <legend class="visually-hidden">Formato {{ i + 1 }}</legend>
+              <div class="field">
+                <label [for]="'v-label-' + i">Formato</label>
+                <input [id]="'v-label-' + i" formControlName="label" placeholder="250 ml" />
+              </div>
+              <div class="field">
+                <label [for]="'v-price-' + i">Precio</label>
+                <input [id]="'v-price-' + i" type="number" min="1" step="1" inputmode="numeric" formControlName="price" placeholder="9990" />
+              </div>
+              <div class="field">
+                <label [for]="'v-reg-' + i">Precio normal</label>
+                <input [id]="'v-reg-' + i" type="number" min="1" step="1" inputmode="numeric" formControlName="regularPrice" placeholder="Opcional" />
+              </div>
+              <button type="button" class="icon-btn" (click)="removeVariant(i)" [disabled]="variants.length === 1"
+                      [attr.aria-label]="'Quitar formato ' + (g.controls.label.value || i + 1)">
+                <app-icon name="trash" />
+              </button>
+              @if (variantError(i); as msg) { <p class="error-text full">{{ msg }}</p> }
+            </fieldset>
+          }
+        </div>
+        @if (variants.length < 10) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="addVariant()"><app-icon name="plus" /> Agregar formato</button>
+        }
+      </section>
+
+      <!-- Opciones -->
+      <section class="block" aria-labelledby="ed-opt">
+        <h3 id="ed-opt">Opciones</h3>
+        <label class="check"><input type="checkbox" formControlName="aromaRequired" /> El cliente elige aroma</label>
+        <label class="check"><input type="checkbox" formControlName="inStock" /> Disponible (desmarcar = Agotado)</label>
+        <label class="check"><input type="checkbox" formControlName="active" /> Visible en la tienda</label>
+      </section>
+
+      @if (!isNew()) {
+        <section class="block danger" aria-labelledby="ed-del">
+          <h3 id="ed-del">Eliminar producto</h3>
+          @if (!confirmDelete()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(true)"><app-icon name="trash" /> Eliminar producto</button>
+          } @else {
+            <p>¿Eliminar <strong>{{ product()?.name }}</strong>? Esta acción no se puede deshacer.</p>
+            <div class="row">
+              <button type="button" class="btn btn-danger btn-sm" (click)="remove()" [disabled]="deleting()">
+                {{ deleting() ? 'Eliminando…' : 'Sí, eliminar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(false)">Cancelar</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="foot">
+      @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+      <div class="row">
+        <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || uploading()">
+          @if (saving()) { <span class="spinner" aria-hidden="true"></span> Guardando… } @else { <app-icon name="check" /> Guardar }
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>

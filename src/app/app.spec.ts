@@ -1,29 +1,28 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { provideRouter } from '@angular/router';
+import { HomePage } from './pages/home-page';
+import { CatalogService } from './catalog/catalog.service';
+import { CATALOG_FIXTURE } from './testing/catalog.fixture';
 
-describe('App', () => {
+describe('HomePage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideZonelessChangeDetection()],
+      imports: [HomePage],
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
     }).compileComponents();
+    TestBed.inject(CatalogService).set(CATALOG_FIXTURE);
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it('should render the business name in the hero', async () => {
-    const fixture = TestBed.createComponent(App);
+  it('muestra el nombre del negocio en el inicio', async () => {
+    const fixture = TestBed.createComponent(HomePage);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Amando Esencias');
   });
 
-  it('should link every WhatsApp button with the prefilled message', async () => {
-    const fixture = TestBed.createComponent(App);
+  it('enlaza cada botón de WhatsApp con el mensaje ya escrito', async () => {
+    const fixture = TestBed.createComponent(HomePage);
     await fixture.whenStable();
     const links = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"]'),
@@ -33,5 +32,14 @@ describe('App', () => {
       expect(a.href).toContain('wa.me/56942204126?text=');
       expect(decodeURIComponent(a.href)).toContain('Hola, vi su página web');
     }
+  });
+
+  it('muestra los productos del catálogo en la tienda y el menú con la intranet', async () => {
+    const fixture = TestBed.createComponent(HomePage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('app-product-card').length).toBe(CATALOG_FIXTURE.products.length);
+    const menuLinks = Array.from(el.querySelectorAll<HTMLAnchorElement>('app-site-menu a')).map((a) => a.getAttribute('href'));
+    expect(menuLinks.slice(0, 2)).toEqual(['/intranet', '/intranet/imagenes']);
   });
 });

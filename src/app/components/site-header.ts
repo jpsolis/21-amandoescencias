@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
+import { SiteMenu } from './site-menu';
 import { ANNOUNCEMENTS, whatsappLink } from '../data/site.data';
 import { CartService } from '../cart/cart.service';
 
@@ -8,7 +9,7 @@ import { CartService } from '../cart/cart.service';
 @Component({
   selector: 'app-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, Icon],
+  imports: [NgOptimizedImage, Icon, SiteMenu],
   template: `
     <p class="announce">
       @for (a of announcements; track a; let first = $first) {
@@ -17,7 +18,7 @@ import { CartService } from '../cart/cart.service';
     </p>
     <header class="header">
       <div class="container top">
-        <span aria-hidden="true"></span>
+        <app-site-menu class="menu-slot" />
         <a href="#inicio" class="brand" aria-label="Amando Esencias, ir al inicio">
           <img ngSrc="/img/logo-verde-h.webp" width="480" height="222" alt="" priority />
         </a>
@@ -77,6 +78,7 @@ import { CartService } from '../cart/cart.service';
       align-items: center;
       height: 72px;
     }
+    .menu-slot { justify-self: start; }
     .brand img { width: auto; height: 50px; }
     .actions { justify-self: end; display: flex; align-items: center; gap: var(--space-2); }
     .cta { min-height: 44px; padding: 0.625rem 1.25rem; box-shadow: none; }
@@ -117,8 +119,8 @@ import { CartService } from '../cart/cart.service';
       nav a { font-size: 0.75rem; letter-spacing: 0.06em; }
     }
     @media (max-width: 520px) {
-      .top { grid-template-columns: 1fr auto; }
-      .top > span { display: none; }
+      .top { grid-template-columns: auto 1fr auto; gap: var(--space-1); }
+      .brand { justify-self: start; }
       nav { display: none; }
       .cta { padding: 0; width: 44px; }
       .cta-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

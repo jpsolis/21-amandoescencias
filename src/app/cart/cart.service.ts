@@ -1,6 +1,7 @@
 import { Injectable, PLATFORM_ID, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { MAX_QTY_PER_LINE, PRODUCTS, type Product, type Variant } from '../data/catalog';
+import { MAX_QTY_PER_LINE, type Product, type Variant } from '../data/catalog';
+import { CatalogService } from '../catalog/catalog.service';
 
 export interface CartItem {
   key: string;
@@ -22,6 +23,7 @@ const STORAGE_KEY = 'amando-cart-v1';
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly catalog = inject(CatalogService);
   // Empieza vacío (igual que el HTML prerenderizado) y se carga tras la hidratación.
   private readonly items = signal<CartItem[]>([]);
   private loaded = false;
@@ -31,7 +33,7 @@ export class CartService {
   /** Líneas con datos del catálogo; descarta productos que ya no existen. */
   readonly lines = computed<CartLineView[]>(() =>
     this.items().flatMap((item) => {
-      const product = PRODUCTS.find((p) => p.id === item.productId);
+      const product = this.catalog.find(item.productId);
       const variant = product?.variants.find((v) => v.id === item.variantId);
       return product && variant ? [{ ...item, product, variant, subtotal: variant.price * item.qty }] : [];
     }),

@@ -1,0 +1,192 @@
+/* Estilos compartidos de la intranet (ViewEncapsulation.None, todo bajo .intranet). */
+
+.intranet {
+  min-height: 100dvh;
+  background: var(--sand);
+  color: var(--color-text);
+}
+
+.intranet .page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--space-8) clamp(1rem, 4vw, 2.5rem) var(--space-16);
+}
+
+.intranet .page-title {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+}
+
+.intranet .page-lead {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.intranet .panel-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* Formularios */
+.intranet .field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.intranet .field > label,
+.intranet .field-label,
+.intranet legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.intranet input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.intranet select,
+.intranet textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.intranet textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.intranet input:focus-visible,
+.intranet select:focus-visible,
+.intranet textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.intranet [aria-invalid='true'] {
+  border-color: #b42318 !important;
+}
+
+.intranet .help {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.intranet .error-text {
+  font-size: 0.8125rem;
+  color: #b42318;
+}
+
+.intranet .check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.intranet .check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+}
+
+/* Botones compactos */
+.intranet .btn-sm {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+  --icon-size: 1rem;
+}
+
+.intranet .btn-danger {
+  background: #b42318;
+  color: #fff;
+}
+
+.intranet .btn-danger:hover {
+  background: #912018;
+}
+
+.intranet .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.intranet .icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  --icon-size: 1.125rem;
+}
+
+.intranet .icon-btn:hover {
+  background: var(--green-100);
+}
+
+/* Avisos */
+.intranet .notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+}
+
+.intranet .notice-ok {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+
+.intranet .notice-error {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.intranet .tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--green-100);
+  color: var(--color-primary);
+}
+
+.intranet .tag-muted {
+  background: #eceae4;
+  color: var(--color-text-muted);
+}
+
+.intranet .tag-warn {
+  background: #fdf0e1;
+  color: var(--color-accent);
+}
+
+.intranet .spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: intranet-spin 0.8s linear infinite;
+}
+
+@keyframes intranet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

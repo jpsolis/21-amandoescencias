@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
 import { whatsappLink } from '../data/site.data';
-import { PRODUCTS } from '../data/catalog';
+import { CatalogService } from '../catalog/catalog.service';
 import { CartService, clp } from '../cart/cart.service';
 
 /** Carrusel horizontal de packs en oferta (desde el catálogo). Los disponibles se agregan al carro. */
@@ -15,12 +15,14 @@ import { CartService, clp } from '../cart/cart.service';
 })
 export class Offers {
   private readonly cart = inject(CartService);
-  private readonly track = viewChild.required<ElementRef<HTMLUListElement>>('track');
+  private readonly catalog = inject(CatalogService);
+  private readonly track = viewChild<ElementRef<HTMLUListElement>>('track');
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
 
   // Packs con precio rebajado; disponibles primero.
-  protected readonly offers = PRODUCTS.filter((p) => p.category === 'packs' && p.variants[0].regularPrice)
+  protected readonly offers = computed(() => this.catalog.products()
+    .filter((p) => p.category === 'packs' && p.variants[0]?.regularPrice)
     .sort((a, b) => Number(b.inStock) - Number(a.inStock))
     .map((p) => {
       const v = p.variants[0];
@@ -37,10 +39,14 @@ export class Offers {
         discount: Math.round((1 - v.price / regular) * 100),
         notifyLink: whatsappLink(`Hola, vi su página web. ¿Me avisan cuando vuelva el ${p.name}?`),
       };
-    });
+    }));
 
   constructor() {
-    afterNextRender(() => this.updateEdges());
+    // Recalcula las flechas cuando el carrusel aparece o cambia su contenido.
+    afterRenderEffect(() => {
+      this.offers();
+      this.updateEdges();
+    });
   }
 
   protected addToCart(productId: string, variantId: string): void {
@@ -48,7 +54,8 @@ export class Offers {
   }
 
   protected scroll(direction: 1 | -1): void {
-    const el = this.track().nativeElement;
+    const el = this.track()?.nativeElement;
+    if (!el) return;
     const card = el.querySelector('li');
     const step = card ? card.getBoundingClientRect().width + 24 : el.clientWidth * 0.8;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +63,8 @@ export class Offers {
   }
 
   protected updateEdges(): void {
-    const el = this.track().nativeElement;
+    const el = this.track()?.nativeElement;
+    if (!el) return;
     this.atStart.set(el.scrollLeft <= 4);
     this.atEnd.set(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
   }

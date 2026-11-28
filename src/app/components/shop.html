@@ -17,11 +17,30 @@
       }
     </div>
 
-    <ul class="grid">
-      @for (p of products(); track p.id) {
-        <li><app-product-card [product]="p" /></li>
+    @switch (catalog.status()) {
+      @case ('loading') {
+        <ul class="grid" aria-busy="true" aria-label="Cargando productos">
+          @for (s of skeletons; track s) {
+            <li><div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div></li>
+          }
+        </ul>
       }
-    </ul>
+      @case ('error') {
+        <div class="load-error" role="alert">
+          <p>No pudimos cargar los productos. Revisa tu conexión.</p>
+          <button type="button" class="btn btn-ghost" (click)="catalog.load()">Reintentar</button>
+        </div>
+      }
+      @default {
+        <ul class="grid">
+          @for (p of products(); track p.id) {
+            <li><app-product-card [product]="p" /></li>
+          } @empty {
+            <li class="empty">No hay productos en esta categoría por ahora.</li>
+          }
+        </ul>
+      }
+    }
 
     <p class="shipping-note">
       Envíos a todo Chile <strong>por pagar</strong> (Starken o Chilexpress) o retiro gratis en Machalí.

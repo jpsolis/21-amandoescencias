@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
-import { AROMA_GROUPS, CATEGORIES, PRODUCTS, type Category, type Product } from '../data/catalog';
+import { CATEGORIES, type Category, type Product } from '../data/catalog';
+import { CatalogService } from '../catalog/catalog.service';
 import { CartService, clp } from '../cart/cart.service';
 
 /** Tarjeta de producto: elige formato y aroma, y agrega al carro. */
@@ -16,7 +17,7 @@ export class ProductCard {
   private readonly cart = inject(CartService);
   readonly product = input.required<Product>();
 
-  protected readonly aromaGroups = AROMA_GROUPS;
+  protected readonly aromaGroups = inject(CatalogService).aromaGroups;
   protected readonly variantId = signal<string | null>(null);
   protected readonly aroma = signal('');
   protected readonly showError = signal(false);
@@ -55,11 +56,14 @@ export class ProductCard {
   styleUrl: './shop.css',
 })
 export class Shop {
+  protected readonly catalog = inject(CatalogService);
   protected readonly categories = CATEGORIES;
+  protected readonly skeletons = [1, 2, 3, 4, 5, 6];
   protected readonly filter = signal<Category | 'todos'>('todos');
   protected readonly products = computed(() => {
     const f = this.filter();
-    const list = f === 'todos' ? PRODUCTS : PRODUCTS.filter((p) => p.category === f);
+    const all = this.catalog.products();
+    const list = f === 'todos' ? all : all.filter((p) => p.category === f);
     // Disponibles primero, manteniendo el orden del catálogo.
     return [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock));
   });

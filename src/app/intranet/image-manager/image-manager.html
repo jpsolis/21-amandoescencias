@@ -1,0 +1,107 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1 class="page-title">Administrador de imágenes</h1>
+      <p class="page-lead">Todos los productos de la tienda: imagen, título, descripción, formatos, precios y aromas.</p>
+    </div>
+    @if (tab() === 'productos') {
+      <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
+        <app-icon name="plus" /> Nuevo producto
+      </button>
+    }
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Secciones del administrador">
+    <button type="button" role="tab" id="tab-productos" aria-controls="panel-productos"
+            [attr.aria-selected]="tab() === 'productos'" (click)="tab.set('productos')">
+      Productos <span class="count">{{ products().length }}</span>
+    </button>
+    <button type="button" role="tab" id="tab-aromas" aria-controls="panel-aromas"
+            [attr.aria-selected]="tab() === 'aromas'" (click)="tab.set('aromas')">
+      Aromas <span class="count">{{ aromaCount() }}</span>
+    </button>
+  </div>
+
+  <div class="live" aria-live="polite">
+    @if (notice()) { <p class="notice notice-ok">{{ notice() }}</p> }
+  </div>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando catálogo…</p>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p class="notice notice-error">{{ loadError() }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @default {
+      @if (tab() === 'productos') {
+        <section id="panel-productos" role="tabpanel" aria-labelledby="tab-productos">
+          <div class="toolbar">
+            <div class="search">
+              <app-icon name="search" />
+              <label for="im-search" class="visually-hidden">Buscar producto</label>
+              <input id="im-search" type="search" placeholder="Buscar por nombre o descripción"
+                     [value]="search()" (input)="search.set($any($event.target).value)" />
+            </div>
+            <label for="im-cat" class="visually-hidden">Filtrar por categoría</label>
+            <select id="im-cat" [value]="category()" (change)="category.set($any($event.target).value)">
+              <option value="todas">Todas las categorías</option>
+              @for (c of categories; track c.id) { <option [value]="c.id">{{ c.label }}</option> }
+            </select>
+          </div>
+
+          <ul class="grid">
+            @for (p of filtered(); track p.id) {
+              <li class="panel-card item" [class.hidden-item]="p.active === false">
+                <div class="thumb">
+                  @if (p.image; as img) {
+                    <img [src]="img" [alt]="p.name" loading="lazy" width="320" height="320" />
+                  } @else {
+                    <span class="no-img"><app-icon name="image" /> Sin imagen</span>
+                  }
+                  <div class="tags">
+                    @if (p.active === false) { <span class="tag tag-muted"><app-icon name="eye-off" /> Oculto</span> }
+                    @if (!p.inStock) { <span class="tag tag-muted">Agotado</span> }
+                    @if (p.variants[0]?.regularPrice) { <span class="tag tag-warn">Oferta</span> }
+                  </div>
+                </div>
+                <div class="info">
+                  <p class="cat">{{ categoryLabel(p.category) }}</p>
+                  <h2>{{ p.name }}</h2>
+                  <p class="desc">{{ p.description || 'Sin descripción' }}</p>
+                  <dl class="meta">
+                    <div><dt>Formato</dt><dd>{{ formats(p) }}</dd></div>
+                    <div><dt>Precio</dt><dd>{{ priceRange(p) }}</dd></div>
+                    <div><dt>Aroma</dt><dd>{{ p.aromaRequired ? 'A elección (' + aromaCount() + ')' : 'No aplica' }}</dd></div>
+                  </dl>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm edit" (click)="editing.set(p)" [attr.aria-label]="'Editar ' + p.name">
+                  <app-icon name="pencil" /> Editar
+                </button>
+              </li>
+            } @empty {
+              <li class="empty">No hay productos que coincidan con la búsqueda.</li>
+            }
+          </ul>
+        </section>
+      } @else {
+        <section id="panel-aromas" role="tabpanel" aria-labelledby="tab-aromas">
+          <app-aroma-editor [initial]="aromaGroups()" (saved)="onAromasSaved($event)" />
+        </section>
+      }
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <app-product-editor
+    [product]="editing() ?? null"
+    [takenIds]="takenIds()"
+    [nextOrder]="nextOrder()"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted($event)"
+    (closed)="editing.set(undefined)" />
+}

@@ -36,7 +36,7 @@
         <select [id]="'aroma-' + product().id" [value]="aroma()" (change)="onAroma($any($event.target).value)"
                 [attr.aria-invalid]="showError()" [attr.aria-describedby]="showError() ? 'err-' + product().id : null">
           <option value="">Elige un aroma</option>
-          @for (g of aromaGroups; track g.label) {
+          @for (g of aromaGroups(); track g.label) {
             <optgroup [label]="g.label">
               @for (a of g.aromas; track a) {
                 <option [value]="a">{{ a }}</option>

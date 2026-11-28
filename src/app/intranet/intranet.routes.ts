@@ -1,0 +1,36 @@
+import { inject } from '@angular/core';
+import { type CanActivateFn, Router, type Routes } from '@angular/router';
+import { AdminApi } from './admin-api.service';
+import { IntranetRoot } from './intranet-root';
+import { LoginPage } from './login-page';
+import { IntranetShell } from './intranet-shell';
+import { IntranetHome } from './intranet-home';
+import { ImageManager } from './image-manager/image-manager';
+
+/** Solo deja pasar con sesión de administrador; si no, va al login y luego vuelve. */
+export const adminGuard: CanActivateFn = async (_route, state) => {
+  // inject() debe llamarse antes del primer await (fuera de ahí no hay contexto de inyección).
+  const api = inject(AdminApi);
+  const router = inject(Router);
+  if (api.user() || (await api.session())) return true;
+  return router.createUrlTree(['/intranet/login'], { queryParams: { next: state.url } });
+};
+
+export const INTRANET_ROUTES: Routes = [
+  {
+    path: '',
+    component: IntranetRoot,
+    children: [
+      { path: 'login', component: LoginPage, title: 'Ingresar | Intranet Amando Esencias' },
+      {
+        path: '',
+        component: IntranetShell,
+        canActivate: [adminGuard],
+        children: [
+          { path: '', component: IntranetHome, title: 'Intranet | Amando Esencias' },
+          { path: 'imagenes', component: ImageManager, title: 'Administrador de imágenes | Intranet Amando Esencias' },
+        ],
+      },
+    ],
+  },
+];

@@ -1,7 +1,7 @@
 // Despliegue en Cloudflare: la landing (archivos estáticos) + el servidor de pagos (/api/*).
 //   Desarrollo local:  npm run dev:cf          (usa .dev.vars y una base D1 local)
 //   Publicar:          npm run deploy
-//   Secretos:          npx wrangler secret put MP_ACCESS_TOKEN   (y MP_WEBHOOK_SECRET)
+//   Secretos:          npx wrangler secret put <NOMBRE>  (ver .dev.vars.example)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "amando-esencias",
@@ -11,7 +11,7 @@
     "directory": "./dist/21-amandoescencias/browser",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/media/*", "/intranet", "/intranet/*"]
   },
   "d1_databases": [
     {
@@ -19,6 +19,13 @@
       "database_name": "amando-esencias-pedidos",
       "database_id": "bed2365e-b459-4fc2-9583-005755494b64",
       "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      // Imágenes subidas desde la intranet. Requiere activar R2 en el panel de Cloudflare.
+      "binding": "IMAGES",
+      "bucket_name": "amando-esencias-imagenes"
     }
   ],
   "observability": { "enabled": true }

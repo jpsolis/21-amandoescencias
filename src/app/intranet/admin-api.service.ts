@@ -1,0 +1,102 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import type { AromaGroup, Catalog, Product } from '../data/catalog';
+
+/** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** Cliente de la API de la intranet (/api/admin/*). La sesión viaja en una cookie HttpOnly. */
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly router = inject(Router);
+  readonly user = signal<string | null>(null);
+
+  async session(): Promise<boolean> {
+    try {
+      const res = await fetch('/api/admin/session', { credentials: 'same-origin' });
+      if (!res.ok) {
+        this.user.set(null);
+        return false;
+      }
+      this.user.set(((await res.json()) as { user: string }).user);
+      return true;
+    } catch {
+      this.user.set(null);
+      return false;
+    }
+  }
+
+  async login(username: string, password: string): Promise<void> {
+    const data = await this.request<{ user: string }>('POST', '/login', { username, password }, { redirectOn401: false });
+    this.user.set(data.user);
+  }
+
+  async logout(): Promise<void> {
+    await this.request('POST', '/logout', {}, { redirectOn401: false }).catch(() => undefined);
+    this.user.set(null);
+    await this.router.navigateByUrl('/intranet/login');
+  }
+
+  getCatalog(): Promise<Catalog> {
+    return this.request<Catalog>('GET', '/catalog');
+  }
+
+  saveProduct(product: Product, isNew: boolean): Promise<Product> {
+    return isNew
+      ? this.request<Product>('POST', '/products', product)
+      : this.request<Product>('PUT', `/products/${encodeURIComponent(product.id)}`, product);
+  }
+
+  deleteProduct(id: string): Promise<void> {
+    return this.request('DELETE', `/products/${encodeURIComponent(id)}`);
+  }
+
+  saveAromas(groups: AromaGroup[]): Promise<{ aromaGroups: AromaGroup[] }> {
+    return this.request('PUT', '/aromas', groups);
+  }
+
+  async uploadImage(file: Blob): Promise<string> {
+    const data = await this.request<{ url: string }>('POST', '/images', file);
+    return data.url;
+  }
+
+  deleteImage(url: string): Promise<void> {
+    return this.request('DELETE', `/images?url=${encodeURIComponent(url)}`);
+  }
+
+  private async request<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+    opts: { redirectOn401?: boolean } = {},
+  ): Promise<T> {
+    const isBlob = body instanceof Blob;
+    let res: Response;
+    try {
+      res = await fetch('/api/admin' + path, {
+        method,
+        credentials: 'same-origin',
+        headers: {
+          'X-Amando-Admin': '1',
+          ...(body === undefined ? {} : { 'Content-Type': isBlob ? (body as Blob).type : 'application/json' }),
+        },
+        body: body === undefined ? undefined : isBlob ? (body as Blob) : JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError('Sin conexión. Revisa tu internet e intenta nuevamente.', 0);
+    }
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (!res.ok) {
+      if (res.status === 401 && opts.redirectOn401 !== false) {
+        this.user.set(null);
+        void this.router.navigate(['/intranet/login'], { queryParams: { next: this.router.url } });
+      }
+      throw new ApiError(data.error ?? 'Ocurrió un error inesperado.', res.status);
+    }
+    return data;
+  }
+}

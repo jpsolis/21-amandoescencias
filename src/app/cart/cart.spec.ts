@@ -2,10 +2,12 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CartService } from './cart.service';
 import { MAX_QTY_PER_LINE, priceLine } from '../data/catalog';
+import { CatalogService } from '../catalog/catalog.service';
+import { CATALOG_FIXTURE as C } from '../testing/catalog.fixture';
 
 describe('priceLine (validación de precios del servidor)', () => {
   it('calcula el precio desde el catálogo', () => {
-    const line = priceLine({ productId: 'home-spray', variantId: '500', aroma: 'Lavanda', qty: 2 });
+    const line = priceLine({ productId: 'home-spray', variantId: '500', aroma: 'Lavanda', qty: 2 }, C);
     expect(typeof line).toBe('object');
     if (typeof line === 'object') {
       expect(line.unitPrice).toBe(16990);
@@ -15,16 +17,20 @@ describe('priceLine (validación de precios del servidor)', () => {
   });
 
   it('rechaza productos agotados, aromas inválidos y cantidades fuera de rango', () => {
-    expect(priceLine({ productId: 'vela-soja', variantId: '100g', aroma: 'Lavanda', qty: 1 })).toContain('agotado');
-    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Inventado', qty: 1 })).toContain('aroma');
-    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: null, qty: 1 })).toContain('aroma');
-    expect(priceLine({ productId: 'home-spray', variantId: '999', aroma: 'Lavanda', qty: 1 })).toContain('Formato');
-    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Lavanda', qty: 0 })).toContain('Cantidad');
-    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Lavanda', qty: 1.5 })).toContain('Cantidad');
+    expect(priceLine({ productId: 'vela-soja', variantId: '100g', aroma: 'Lavanda', qty: 1 }, C)).toContain('agotado');
+    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Inventado', qty: 1 }, C)).toContain('aroma');
+    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: null, qty: 1 }, C)).toContain('aroma');
+    expect(priceLine({ productId: 'home-spray', variantId: '999', aroma: 'Lavanda', qty: 1 }, C)).toContain('Formato');
+    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Lavanda', qty: 0 }, C)).toContain('Cantidad');
+    expect(priceLine({ productId: 'home-spray', variantId: '250', aroma: 'Lavanda', qty: 1.5 }, C)).toContain('Cantidad');
+  });
+
+  it('rechaza productos ocultos (inactivos)', () => {
+    expect(priceLine({ productId: 'oculto', variantId: 'u', qty: 1 }, C)).toContain('no encontrado');
   });
 
   it('usa el precio de oferta en los packs y no pide aroma', () => {
-    const line = priceLine({ productId: 'pack-aura-esencial', variantId: 'pack', aroma: 'Lavanda', qty: 1 });
+    const line = priceLine({ productId: 'pack-aura-esencial', variantId: 'pack', aroma: 'Lavanda', qty: 1 }, C);
     expect(typeof line === 'object' && line.unitPrice).toBe(25900);
     expect(typeof line === 'object' && line.aroma).toBeNull();
   });
@@ -36,6 +42,7 @@ describe('CartService', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.inject(CatalogService).set(C);
     cart = TestBed.inject(CartService);
   });
 

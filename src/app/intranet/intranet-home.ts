@@ -1,0 +1,45 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon } from '../components/icon';
+import { AdminApi } from './admin-api.service';
+
+/** Portada de la intranet: accesos a las herramientas disponibles. */
+@Component({
+  selector: 'app-intranet-home',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Icon],
+  template: `
+    <div class="page">
+      <h1 class="page-title">Hola, {{ api.user() }}</h1>
+      <p class="page-lead">Desde aquí administras el contenido de la tienda de Amando Esencias.</p>
+
+      <ul class="tools">
+        <li>
+          <a routerLink="/intranet/imagenes" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="image" /></span>
+            <span>
+              <strong>Administrador de imágenes</strong>
+              <span class="desc">Productos de la tienda: imagen, título, descripción, formatos, precios y aromas.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
+      </ul>
+    </div>
+  `,
+  styles: `
+    .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
+    .tool {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-4);
+      padding: var(--space-6); text-decoration: none; color: var(--color-text);
+      transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    }
+    .tool:hover { border-color: var(--color-primary); box-shadow: var(--shadow-sm); }
+    .ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--green-100); color: var(--color-primary); --icon-size: 1.5rem; }
+    strong { display: block; font-family: var(--font-display); font-size: 1.5rem; color: var(--green-900); }
+    .desc { display: block; margin-top: var(--space-1); font-size: 0.875rem; color: var(--color-text-muted); }
+  `,
+})
+export class IntranetHome {
+  protected readonly api = inject(AdminApi);
+}

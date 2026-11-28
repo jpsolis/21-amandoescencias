@@ -1,5 +1,14 @@
-# Copia este archivo como .dev.vars (no se sube a git) y completa con tus credenciales de PRUEBA.
+# Copia este archivo como .dev.vars (no se sube a git) para desarrollo local.
+# En Cloudflare cada valor se guarda con: npx wrangler secret put <NOMBRE>
+
 # Mercado Pago > Tus integraciones > Credenciales de prueba > Access Token
 MP_ACCESS_TOKEN=TEST-xxxxxxxxxxxxxxxx
 # Opcional: Mercado Pago > Webhooks > Clave secreta
 MP_WEBHOOK_SECRET=
+
+# Intranet (administrador de imágenes)
+ADMIN_USER=admin
+# Mínimo 12 caracteres
+ADMIN_PASSWORD=cambia-esta-clave
+# Clave aleatoria de al menos 32 caracteres, por ejemplo: node -e "console.log(crypto.randomBytes(32).toString('hex'))"
+SESSION_SECRET=
