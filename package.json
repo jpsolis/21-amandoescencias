@@ -10,7 +10,9 @@
     "serve:ssr:21-amandoescencias": "node dist/21-amandoescencias/server/server.mjs",
     "dev:cf": "ng build --configuration development && wrangler d1 migrations apply amando-esencias-pedidos --local && wrangler dev",
     "deploy": "ng build && wrangler d1 migrations apply amando-esencias-pedidos --remote && wrangler deploy",
-    "typecheck:worker": "tsc -p worker/tsconfig.json"
+    "typecheck:worker": "tsc -p worker/tsconfig.json",
+    "build:hosting": "ng build && node scripts/build-hosting.mjs",
+    "export:d1-mysql": "node scripts/export-d1-to-mysql.mjs"
   },
   "prettier": {
     "overrides": [

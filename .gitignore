@@ -45,3 +45,9 @@ Thumbs.db
 .wrangler/
 .dev.vars*
 !.dev.vars.example
+
+# Hosting PHP: carpeta generada, configuración local y exportaciones con datos de clientes
+/deploy-hosting/
+hosting/api/config.php
+amandoesencias-config.php
+database/datos-cloudflare-*.sql

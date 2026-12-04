@@ -1,0 +1,179 @@
+-- =====================================================================
+-- Base de datos: amandoes_db_amandoescencias (ya creada en el hosting)
+-- Tienda en línea Amando Esencias (productos, formatos, aromas y pedidos)
+-- Motor: MySQL 5.7+ / MariaDB 10.3+ · Para importar en phpMyAdmin
+-- Generado: 2026-12-03 · Datos iniciales: catálogo 2025 (15 productos, 27 aromas)
+--
+-- IMPORTANTE: este script BORRA y vuelve a crear las tablas. Ejecútalo solo
+-- para dejar la base desde cero; si ya tiene pedidos o productos editados,
+-- esos datos se pierden.
+-- =====================================================================
+
+USE `amandoes_db_amandoescencias`;
+
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ---------------------------------------------------------------------
+-- Productos de la tienda (editables desde el Administrador de imágenes)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `product_variants`;
+DROP TABLE IF EXISTS `products`;
+CREATE TABLE `products` (
+  `id`             VARCHAR(60)  NOT NULL COMMENT 'Identificador (slug), ej: home-spray',
+  `name`           VARCHAR(80)  NOT NULL COMMENT 'Título',
+  `description`    VARCHAR(300) NOT NULL DEFAULT '' COMMENT 'Descripción corta',
+  `category`       ENUM('hogar','auto-viaje','refil-esencias','packs') NOT NULL,
+  `image_url`      VARCHAR(300) NULL DEFAULT NULL COMMENT '/img/... (estática), /media/... (subida) o https://...',
+  `aroma_required` TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = el cliente elige aroma',
+  `in_stock`       TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = agotado',
+  `active`         TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = oculto en la tienda',
+  `sort_order`     INT          NOT NULL DEFAULT 0 COMMENT 'Menor = aparece antes',
+  `created_at`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_products_active_order` (`active`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Productos de la tienda';
+
+-- ---------------------------------------------------------------------
+-- Formatos y precios de cada producto (ej: 250 ml / 500 ml)
+-- ---------------------------------------------------------------------
+CREATE TABLE `product_variants` (
+  `product_id`    VARCHAR(60)  NOT NULL,
+  `id`            VARCHAR(30)  NOT NULL COMMENT 'Código del formato dentro del producto, ej: 250',
+  `label`         VARCHAR(40)  NOT NULL COMMENT 'Ej: 250 ml',
+  `price`         INT UNSIGNED NOT NULL COMMENT 'Precio de venta en CLP',
+  `regular_price` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Precio normal (solo si está en oferta)',
+  `sort_order`    INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (`product_id`, `id`),
+  CONSTRAINT `fk_variants_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Formatos y precios';
+
+-- ---------------------------------------------------------------------
+-- Lista común de aromas, agrupada
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `aromas`;
+CREATE TABLE `aromas` (
+  `name`       VARCHAR(50) NOT NULL,
+  `group_name` VARCHAR(40) NOT NULL COMMENT 'Ej: Cítricos y frescos',
+  `sort_order` INT         NOT NULL DEFAULT 0,
+  PRIMARY KEY (`name`),
+  KEY `idx_aromas_order` (`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Aromas disponibles';
+
+-- ---------------------------------------------------------------------
+-- Pedidos de la tienda (pago con Mercado Pago)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `orders`;
+CREATE TABLE `orders` (
+  `id`               CHAR(36)     NOT NULL COMMENT 'UUID; también es external_reference en Mercado Pago',
+  `created_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `status`           ENUM('pending','approved','in_process','rejected','cancelled','refunded','amount_mismatch','error')
+                     NOT NULL DEFAULT 'pending',
+  `customer_name`    VARCHAR(80)  NOT NULL,
+  `email`            VARCHAR(120) NOT NULL,
+  `phone`            VARCHAR(20)  NOT NULL,
+  `delivery_method`  ENUM('envio','retiro') NOT NULL COMMENT 'envio = por pagar; retiro = Machalí',
+  `region`           VARCHAR(60)  NULL DEFAULT NULL,
+  `comuna`           VARCHAR(60)  NULL DEFAULT NULL,
+  `address`          VARCHAR(160) NULL DEFAULT NULL,
+  `notes`            VARCHAR(500) NULL DEFAULT NULL,
+  `items_json`       LONGTEXT     NOT NULL COMMENT 'Líneas del pedido (JSON): título, aroma, cantidad y precio',
+  `total`            INT UNSIGNED NOT NULL COMMENT 'CLP, solo productos (envío por pagar)',
+  `mp_preference_id` VARCHAR(100) NULL DEFAULT NULL,
+  `payment_id`       VARCHAR(30)  NULL DEFAULT NULL,
+  `payment_status`   VARCHAR(30)  NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_orders_status_created` (`status`, `created_at`),
+  KEY `idx_orders_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pedidos';
+
+-- ---------------------------------------------------------------------
+-- Intentos fallidos de login a la intranet (bloqueo tras 5 en 15 min)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `login_attempts`;
+CREATE TABLE `login_attempts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip` VARCHAR(45)     NOT NULL COMMENT 'IPv4 o IPv6',
+  `ts` BIGINT          NOT NULL COMMENT 'Fecha del intento en milisegundos (epoch)',
+  PRIMARY KEY (`id`),
+  KEY `idx_login_attempts_ip_ts` (`ip`, `ts`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Intentos de login fallidos';
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- =====================================================================
+-- Datos iniciales
+-- =====================================================================
+START TRANSACTION;
+
+INSERT INTO `products` (`id`, `name`, `description`, `category`, `image_url`, `aroma_required`, `in_stock`, `active`, `sort_order`, `created_at`, `updated_at`) VALUES
+  ('home-spray', 'Home Spray', 'Perfuma ambientes, cortinas y textiles al instante.', 'hogar', '/img/home-spray.webp', 1, 1, 1, 10, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('difusor-ambiental', 'Difusor de varillas', 'Aroma continuo y elegante para livings, dormitorios y recepciones.', 'hogar', '/img/difusor-varillas.webp', 1, 1, 1, 20, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('vela-soja', 'Vela de soja', 'Vela aromática de cera de soja de 100 g.', 'hogar', '/img/velas.webp', 1, 0, 1, 30, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('difusor-inteligente', 'Difusor inteligente', 'Difusor de 140 ml para aromatizar espacios amplios de forma continua.', 'hogar', NULL, 0, 1, 1, 40, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('pet-spray', 'Pet Spray', 'Spray de 250 ml pensado para los espacios de tus mascotas.', 'hogar', NULL, 0, 1, 1, 50, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('difusor-auto', 'Difusor para auto', 'Tu fragancia favorita colgando del espejo, en cada viaje.', 'auto-viaje', '/img/difusor-auto.webp', 1, 1, 1, 60, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('difusor-spray-20', 'Difusor spray de bolsillo', 'Formato de 20 ml para la cartera, la oficina o el auto.', 'auto-viaje', NULL, 1, 1, 1, 70, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('refil-home-spray', 'Refil Home Spray', 'Recarga tu home spray y reutiliza tu envase.', 'refil-esencias', NULL, 1, 1, 1, 80, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('refil-difusor', 'Refil difusor ambiental', 'Recarga de 150 ml para tu difusor de varillas.', 'refil-esencias', NULL, 1, 1, 1, 90, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('esencia-gotario', 'Esencia gotario', 'Esencia concentrada de 20 ml con gotario.', 'refil-esencias', NULL, 1, 1, 1, 100, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('esencia-litro', 'Esencia para difusor', 'Un litro de esencia para difusor: ideal para negocios o recargas frecuentes.', 'refil-esencias', NULL, 1, 1, 1, 110, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('pack-aura-esencial', 'Pack Aura Esencial', 'Home spray, difusor de varillas y aroma para auto.', 'packs', '/img/packs.webp', 0, 1, 1, 120, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('pack-trio-aromas', 'Pack Trío de aromas', 'Tres home spray de 250 ml en aromas a elección.', 'packs', '/img/pack-trio.webp', 0, 1, 1, 130, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('pack-suspiro-esencias', 'Pack Suspiro de Esencias', 'Home spray, vela aromática y difusor de varillas.', 'packs', '/img/pack-suspiro.webp', 0, 0, 1, 140, '2026-11-28 00:00:00', '2026-11-28 00:00:00'),
+  ('pack-pasion-olfativa', 'Pack Pasión Olfativa', 'Home spray de 500 ml, vela aromática y difusor ámbar.', 'packs', '/img/pack-pasion.webp', 0, 0, 1, 150, '2026-11-28 00:00:00', '2026-11-28 00:00:00');
+
+INSERT INTO `product_variants` (`product_id`, `id`, `label`, `price`, `regular_price`, `sort_order`) VALUES
+  ('home-spray', '250', '250 ml', 9990, NULL, 0),
+  ('home-spray', '500', '500 ml', 16990, NULL, 1),
+  ('difusor-ambiental', '100', '100 ml', 13990, NULL, 0),
+  ('difusor-ambiental', '150', '150 ml', 16990, NULL, 1),
+  ('vela-soja', '100g', '100 g', 7990, NULL, 0),
+  ('difusor-inteligente', '140', '140 ml', 55990, NULL, 0),
+  ('pet-spray', '250', '250 ml', 9990, NULL, 0),
+  ('difusor-auto', '8', '8 ml', 5990, NULL, 0),
+  ('difusor-spray-20', '20', '20 ml', 2490, NULL, 0),
+  ('refil-home-spray', '250', '250 ml', 8990, NULL, 0),
+  ('refil-home-spray', '500', '500 ml', 14990, NULL, 1),
+  ('refil-difusor', '150', '150 ml', 14990, NULL, 0),
+  ('esencia-gotario', '20', '20 ml', 7990, NULL, 0),
+  ('esencia-litro', '1l', '1 litro', 49990, NULL, 0),
+  ('pack-aura-esencial', 'pack', 'Pack', 25900, 29970, 0),
+  ('pack-trio-aromas', 'pack', 'Pack', 24900, 29970, 0),
+  ('pack-suspiro-esencias', 'pack', 'Pack', 26900, 31970, 0),
+  ('pack-pasion-olfativa', 'pack', 'Pack', 35900, 41970, 0);
+
+INSERT INTO `aromas` (`name`, `group_name`, `sort_order`) VALUES
+  ('Limón de Capri', 'Cítricos y frescos', 10),
+  ('Lima & Verbena', 'Cítricos y frescos', 20),
+  ('Lima & Coco', 'Cítricos y frescos', 30),
+  ('Pepino & Melón', 'Cítricos y frescos', 40),
+  ('Eucalipto', 'Cítricos y frescos', 50),
+  ('Aqua Marine', 'Cítricos y frescos', 60),
+  ('Mango Tentación', 'Frutales', 70),
+  ('Frambuesa & Pimienta Rosa', 'Frutales', 80),
+  ('Frutos Rojos', 'Frutales', 90),
+  ('Tutti Frutti', 'Frutales', 100),
+  ('Maracuyá', 'Frutales', 110),
+  ('Açaí', 'Frutales', 120),
+  ('Cherry', 'Frutales', 130),
+  ('Base de Rosas', 'Florales', 140),
+  ('Peonías', 'Florales', 150),
+  ('Lavanda', 'Florales', 160),
+  ('Lavanda & Tilo', 'Florales', 170),
+  ('Anthropology', 'Florales', 180),
+  ('Vida Bella', 'Florales', 190),
+  ('Vainilla & Coco', 'Dulces', 200),
+  ('Almendras', 'Dulces', 210),
+  ('Vainilla & Canela', 'Dulces', 220),
+  ('Naranja Canela', 'Dulces', 230),
+  ('Vainilla, Canela & Chocolate', 'Dulces', 240),
+  ('Chocolate Menta', 'Dulces', 250),
+  ('Galletas', 'Dulces', 260),
+  ('Chicle', 'Dulces', 270);
+
+COMMIT;

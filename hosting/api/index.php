@@ -1,0 +1,76 @@
+<?php
+/**
+ * API de la tienda Amando Esencias (hosting PHP + MySQL).
+ * Mismas rutas que usaba la versión en Cloudflare, para que la página no cambie:
+ *   GET  /api/catalog
+ *   POST /api/checkout · GET /api/orders/{id} · POST /api/webhooks/mercadopago
+ *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/lib/http.php';
+require __DIR__ . '/lib/db.php';
+require __DIR__ . '/lib/catalog.php';
+require __DIR__ . '/lib/images.php';
+require __DIR__ . '/lib/auth.php';
+require __DIR__ . '/lib/admin.php';
+require __DIR__ . '/lib/shop.php';
+
+ini_set('display_errors', '0');
+mb_internal_encoding('UTF-8');
+
+function route(string $path, string $method): Response
+{
+    if (config() === []) {
+        return json_out(['error' => 'El servidor aún no está configurado.'], 503);
+    }
+
+    if ($path === '/api/catalog' && $method === 'GET') {
+        $catalog = load_catalog(false);
+        foreach ($catalog['products'] as &$p) {
+            unset($p['active'], $p['sortOrder']);
+        }
+        unset($p);
+        // Sin caché: los cambios de la intranet se ven de inmediato en la tienda.
+        return json_out($catalog);
+    }
+
+    if ($path === '/api/checkout' && $method === 'POST') {
+        return shop_checkout();
+    }
+    if ($path === '/api/webhooks/mercadopago' && $method === 'POST') {
+        return shop_webhook();
+    }
+    if ($method === 'GET' && preg_match('#^/api/orders/([0-9a-f-]{36})$#', $path, $m)) {
+        return shop_order_status($m[1]);
+    }
+
+    if ($path === '/api/admin/login' && $method === 'POST') {
+        return admin_login();
+    }
+    if ($path === '/api/admin/logout' && $method === 'POST') {
+        return admin_logout();
+    }
+    if ($path === '/api/admin/session' && $method === 'GET') {
+        $user = admin_session();
+        return $user !== null ? json_out(['user' => $user]) : json_out(['error' => 'Sin sesión.'], 401);
+    }
+    if (starts_with($path, '/api/admin/')) {
+        $denied = require_admin();
+        return $denied ?? handle_admin($path, $method);
+    }
+
+    return json_out(['error' => 'Ruta no encontrada.'], 404);
+}
+
+$path = rawurldecode((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
+$method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+try {
+    $response = route($path, $method);
+} catch (Throwable $e) {
+    error_log('Amando API error ' . $path . ': ' . $e->getMessage());
+    $response = json_out(['error' => 'Ocurrió un error inesperado. Intenta nuevamente.'], 500);
+}
+$response->send();
