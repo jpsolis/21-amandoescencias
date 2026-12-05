@@ -15,7 +15,7 @@ Crea `deploy-hosting/` con la página compilada, la API PHP (`api/`), la carpeta
 
 ## 2. Crear el subdominio
 cPanel → **Dominios** (o *Subdominios*) → crear `tienda.amandoesencias.cl`.
-Anota su carpeta raíz (ej: `/home/amandoes/tienda.amandoesencias.cl`).
+Anota su carpeta raíz (ej: `/home/amandoes/public_html/tienda`).
 Activa el certificado SSL (cPanel → **SSL/TLS Status** → *Run AutoSSL*) y, en **Dominios**, *Force HTTPS Redirect*.
 
 ## 3. Usuario de la base de datos
@@ -24,12 +24,17 @@ cPanel → **Bases de datos MySQL**:
 2. *Agregar usuario a la base de datos* → `amandoes_db_amandoescencias` → **Todos los privilegios**.
 
 ## 4. Subir los archivos
-cPanel → **Administrador de archivos** → carpeta del subdominio → sube TODO el contenido de `deploy-hosting/`
-(conviene subirlo comprimido en .zip y usar *Extraer*). Activa *Mostrar archivos ocultos* para verificar que estén los `.htaccess`.
+Genera el zip con `npm run zip:hosting` (crea `deploy-hosting.zip` con el contenido de `deploy-hosting/`, incluidos los `.htaccess`).
+cPanel → **Administrador de archivos** → carpeta del subdominio (ej: `public_html/tienda`) → **Cargar** el zip → clic derecho → **Extraer** → borra el zip.
+Activa *Configuración → Mostrar archivos ocultos* para verificar que estén los `.htaccess`.
+
+> La tienda debe abrirse por el subdominio (`https://tienda.amandoesencias.cl`), no como `amandoesencias.cl/tienda`:
+> la aplicación usa rutas desde la raíz del sitio (`/api`, `/img`, `/intranet`).
 
 ## 5. Configuración (claves)
-1. Copia `api/config.example.php` y guárdalo como **`amandoesencias-config.php` en la carpeta de arriba** del subdominio
-   (ej: `/home/amandoes/amandoesencias-config.php`). Así queda fuera del alcance de la web.
+1. Copia `api/config.example.php` y guárdalo como **`amandoesencias-config.php` en tu carpeta de usuario, fuera de `public_html`**
+   (ej: `/home/amandoes/amandoesencias-config.php` si la tienda está en `/home/amandoes/public_html/tienda`).
+   Así queda fuera del alcance de la web; la API lo busca automáticamente en las carpetas superiores.
 2. Edítalo y completa:
    - `site_url`: `https://tienda.amandoesencias.cl`
    - `db`: usuario y contraseña del paso 3.

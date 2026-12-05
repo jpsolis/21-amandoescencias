@@ -4,9 +4,9 @@
  *
  * CÓMO USARLO
  *  1. Copia este archivo con el nombre  amandoesencias-config.php  en la carpeta de tu
- *     cuenta del hosting que está UN NIVEL ARRIBA de la carpeta del subdominio
- *     (ej: /home/amandoes/amandoesencias-config.php si el subdominio está en
- *     /home/amandoes/tienda.amandoesencias.cl). Así queda fuera del alcance web.
+ *     usuario del hosting, FUERA de public_html (ej: /home/amandoes/amandoesencias-config.php
+ *     si la tienda está en /home/amandoes/public_html/tienda). Así queda fuera del alcance web.
+ *     La API lo busca automáticamente hasta 3 carpetas más arriba de la tienda.
  *     Alternativa: guárdalo como  api/config.php  (también está bloqueado por .htaccess).
  *  2. Completa los valores. Las claves nunca se suben a git ni se envían por chat.
  */

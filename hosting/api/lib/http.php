@@ -43,7 +43,9 @@ function json_out($data, int $status = 200, array $headers = []): Response
 /**
  * Configuración: se busca, en orden,
  *  1. la ruta de la variable de entorno AMANDO_CONFIG,
- *  2. amandoesencias-config.php un nivel arriba de la carpeta pública (recomendado),
+ *  2. amandoesencias-config.php en las carpetas superiores a la del sitio, hasta 3 niveles
+ *     (ej: sitio en /home/usuario/public_html/tienda → se busca en public_html y en
+ *     /home/usuario; lo recomendado es /home/usuario, fuera de la parte pública),
  *  3. api/config.php.
  */
 function config(): array
@@ -52,12 +54,19 @@ function config(): array
     if ($config !== null) {
         return $config;
     }
-    $docRoot = rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__, 2)), '/\\');
-    $candidates = array_filter([
-        getenv('AMANDO_CONFIG') ?: null,
-        dirname($docRoot) . '/amandoesencias-config.php',
-        dirname(__DIR__) . '/config.php',
-    ]);
+    $siteRoot = dirname(__DIR__, 2); // carpeta donde están index.html y api/
+    $candidates = [getenv('AMANDO_CONFIG') ?: null];
+    $dir = $siteRoot;
+    for ($level = 0; $level < 3; $level++) {
+        $parent = dirname($dir);
+        if ($parent === $dir) {
+            break;
+        }
+        $dir = $parent;
+        $candidates[] = $dir . '/amandoesencias-config.php';
+    }
+    $candidates[] = dirname(__DIR__) . '/config.php';
+    $candidates = array_filter($candidates);
     foreach ($candidates as $file) {
         if (is_file($file)) {
             $loaded = require $file;
