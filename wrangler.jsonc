@@ -1,10 +1,19 @@
 // Despliegue en Cloudflare: la landing (archivos estáticos) + el servidor de pagos (/api/*).
+//
+// DESACTIVADO (dic. 2026): la tienda activa es la versión PHP + MySQL del hosting
+// (https://tienda.amandoesencias.cl, carpeta hosting/). Esta versión se conserva como respaldo:
+// el Worker, la base D1 y el bucket R2 siguen en Cloudflare, pero sin dirección pública.
+//   Reactivar: cambiar "workers_dev" a true y ejecutar  npm run deploy
+//
 //   Desarrollo local:  npm run dev:cf          (usa .dev.vars y una base D1 local)
 //   Publicar:          npm run deploy
 //   Secretos:          npx wrangler secret put <NOMBRE>  (ver .dev.vars.example)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "amando-esencias",
+  // Sin dirección pública *.workers.dev ni URLs de vista previa (versión desactivada).
+  "workers_dev": false,
+  "preview_urls": false,
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-26",
   "assets": {
