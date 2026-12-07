@@ -81,4 +81,32 @@ echo "\nOtros:\n";
 echo '  site_url        : ' . ($c['site_url'] ?? '(vacío)') . "\n";
 echo '  db.name         : ' . ($c['db']['name'] ?? '(vacío)') . "\n";
 echo '  mp_access_token : ' . ($len($c['mp_access_token'] ?? '') > 0 ? 'definido' : 'vacío') . "\n";
+// Conexión saliente a Mercado Pago (sin credenciales: se espera una respuesta 401 = "sin autorización").
+echo "\nConexión con Mercado Pago:\n";
+echo '  cURL disponible : ' . (function_exists('curl_init') ? 'sí' : 'no (se usará file_get_contents)') . "\n";
+echo '  allow_url_fopen : ' . (ini_get('allow_url_fopen') ? 'sí' : 'no') . "\n";
+$status = 0;
+$error = '';
+if (function_exists('curl_init')) {
+    $ch = curl_init('https://api.mercadopago.com/v1/payment_methods');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10]);
+    curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+} elseif (ini_get('allow_url_fopen')) {
+    @file_get_contents('https://api.mercadopago.com/v1/payment_methods', false,
+        stream_context_create(['http' => ['timeout' => 15, 'ignore_errors' => true]]));
+    foreach ($http_response_header ?? [] as $h) {
+        if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) {
+            $status = (int)$m[1];
+        }
+    }
+}
+if (in_array($status, [200, 400, 401, 403], true)) {
+    echo "  api.mercadopago.com: ALCANZABLE (HTTP $status) -> el hosting puede crear pagos\n";
+} else {
+    echo "  api.mercadopago.com: NO ALCANZABLE (HTTP $status" . ($error !== '' ? ", $error" : '') . ") -> consultar al hosting\n";
+}
+
 echo "\n>>> BORRA ESTE ARCHIVO DEL HOSTING AL TERMINAR <<<\n";
