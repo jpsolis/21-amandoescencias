@@ -32,7 +32,18 @@ return [
     //   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     'session_secret' => '',
 
-    // Mercado Pago (Tus integraciones > Credenciales). Vacío = pago en línea desactivado.
+    // Pasarela de pago activa: 'transbank' (Webpay Plus) o 'mercadopago' (en pausa).
+    'payment_provider' => 'transbank',
+
+    // Transbank Webpay Plus.
+    //   'integration' = ambiente de PRUEBAS (sin dinero real). Si los dos campos siguientes quedan
+    //                   vacíos, se usan las credenciales públicas de prueba de Transbank.
+    //   'production'  = cobros REALES: requiere el código de comercio y la llave secreta del negocio.
+    'tbk_environment'    => 'integration',
+    'tbk_commerce_code'  => '',   // código de comercio (12 dígitos, empieza con 5970)
+    'tbk_api_key_secret' => '',   // llave secreta (Tbk-Api-Key-Secret). Nunca compartirla.
+
+    // Mercado Pago (en pausa). Solo se usa con 'payment_provider' => 'mercadopago'.
     'mp_access_token'   => '',
     'mp_webhook_secret' => '',
 ];

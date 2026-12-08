@@ -11,6 +11,7 @@
     "dev:cf": "ng build --configuration development && wrangler d1 migrations apply amando-esencias-pedidos --local && wrangler dev",
     "deploy": "ng build && wrangler d1 migrations apply amando-esencias-pedidos --remote && wrangler deploy",
     "typecheck:worker": "tsc -p worker/tsconfig.json",
+    "dev:api": "node scripts/dev-api.mjs",
     "build:hosting": "ng build && node scripts/build-hosting.mjs",
     "export:d1-mysql": "node scripts/export-d1-to-mysql.mjs",
     "zip:hosting": "node scripts/build-hosting.mjs && node scripts/zip-hosting.mjs"

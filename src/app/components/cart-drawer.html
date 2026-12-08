@@ -137,12 +137,14 @@
           }
           <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting()">
             @if (submitting()) {
-              <span class="spinner" aria-hidden="true"></span> Conectando con Mercado Pago…
+              <span class="spinner" aria-hidden="true"></span> Conectando con {{ gateway() || 'el medio de pago' }}…
             } @else {
-              <app-icon name="lock" /> Pagar {{ totalLabel() }} con Mercado Pago
+              <app-icon name="lock" /> Pagar {{ totalLabel() }}{{ gateway() ? ' con ' + gateway() : '' }}
             }
           </button>
-          <p class="secure">Serás redirigido a Mercado Pago para pagar de forma segura.</p>
+          <p class="secure">
+            Serás redirigido a {{ gateway() === 'Webpay' ? 'Webpay (Transbank)' : gateway() || 'la plataforma de pago' }} para pagar de forma segura.
+          </p>
         </footer>
       </form>
     }

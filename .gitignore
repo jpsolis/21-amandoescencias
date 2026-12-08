@@ -49,6 +49,8 @@ Thumbs.db
 # Hosting PHP: carpeta generada, configuración local y exportaciones con datos de clientes
 /deploy-hosting/
 hosting/api/config.php
+# Base MariaDB local de desarrollo (npm run dev:api)
+/.dev-db/
 amandoesencias-config.php
 database/datos-cloudflare-*.sql
 /deploy-hosting.zip

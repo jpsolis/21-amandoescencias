@@ -1,25 +1,52 @@
 <?php
 /**
- * Compra en línea con Mercado Pago:
- *   POST /api/checkout                  crea el pedido y la preferencia de pago
- *   GET  /api/orders/{id}[?payment_id=] estado del pedido (página de retorno)
- *   POST /api/webhooks/mercadopago      aviso de Mercado Pago cuando cambia un pago
+ * Compra en línea (común a las pasarelas):
+ *   GET  /api/payment-info          pasarela activa y si está configurada (para los textos de la página)
+ *   POST /api/checkout              valida el carro, guarda el pedido y crea el pago en la pasarela activa
+ *   GET  /api/orders/{id}           estado del pedido (página de retorno)
+ *
+ * Pasarela activa: 'payment_provider' en la configuración → 'transbank' (por defecto) o 'mercadopago'.
+ * Cada pasarela vive en su archivo: transbank.php, mercadopago.php.
  */
 
 declare(strict_types=1);
 
-const MP_API = 'https://api.mercadopago.com';
 const MAX_CART_LINES = 30;
 const REGIONS = [
     'Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana de Santiago',
     "Libertador General Bernardo O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos',
     'Aysén', 'Magallanes',
 ];
+const PAYMENT_PROVIDERS = [
+    'transbank'   => 'Webpay',
+    'mercadopago' => 'Mercado Pago',
+];
+
+function payment_provider(): string
+{
+    $p = (string)config_value('payment_provider', 'transbank');
+    return isset(PAYMENT_PROVIDERS[$p]) ? $p : 'transbank';
+}
+
+function payment_configured(): bool
+{
+    return payment_provider() === 'mercadopago' ? mp_configured() : tbk_configured();
+}
+
+function shop_payment_info(): Response
+{
+    $provider = payment_provider();
+    return json_out([
+        'provider' => $provider,
+        'label'    => PAYMENT_PROVIDERS[$provider],
+        'enabled'  => payment_configured(),
+        'test'     => $provider === 'transbank' && tbk_environment() === 'integration',
+    ]);
+}
 
 function shop_checkout(): Response
 {
-    $token = (string)config_value('mp_access_token', '');
-    if ($token === '') {
+    if (!payment_configured()) {
         return json_out(['error' => 'El pago en línea aún no está configurado.'], 503);
     }
     $body = read_json();
@@ -50,7 +77,7 @@ function shop_checkout(): Response
         }
         $lines[] = $priced;
     }
-    $total = array_sum(array_column($lines, 'subtotal'));
+    $total = (int)array_sum(array_column($lines, 'subtotal'));
 
     // 2. Datos del cliente.
     $c = is_array($body['customer'] ?? null) ? $body['customer'] : [];
@@ -69,63 +96,25 @@ function shop_checkout(): Response
         return json_out(['error' => $invalid], 400);
     }
 
-    // 3. Guardar el pedido como pendiente.
+    // 3. Guardar el pedido como pendiente (order_number se asigna solo: AUTO_INCREMENT).
+    $provider = payment_provider();
     $orderId = uuid_v4();
     $now = now_sql();
     db()->prepare(
         'INSERT INTO orders (id, created_at, updated_at, status, customer_name, email, phone, delivery_method,
-           region, comuna, address, notes, items_json, total)
-         VALUES (?, ?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+           region, comuna, address, notes, items_json, total, payment_provider)
+         VALUES (?, ?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )->execute([
         $orderId, $now, $now, $customer['name'], $customer['email'], $customer['phone'], $customer['delivery'],
         $customer['region'] ?: null, $customer['comuna'] ?: null, $customer['address'] ?: null, $customer['notes'] ?: null,
-        json_encode($lines, JSON_UNESCAPED_UNICODE), $total,
+        json_encode($lines, JSON_UNESCAPED_UNICODE), $total, $provider,
     ]);
+    $order = get_order($orderId);
 
-    // 4. Crear la preferencia de pago en Mercado Pago.
-    $site = site_url();
-    $isHttps = starts_with($site, 'https://');
-    $back = function (string $estado) use ($site, $orderId): string {
-        return $site . '/?pago=' . $estado . '&pedido=' . $orderId;
-    };
-    $preference = [
-        'items' => array_map(function (array $l): array {
-            return [
-                'id'          => $l['productId'] . ':' . $l['variantId'],
-                'title'       => $l['title'],
-                'quantity'    => $l['qty'],
-                'unit_price'  => $l['unitPrice'],
-                'currency_id' => 'CLP',
-            ];
-        }, $lines),
-        'payer'                => ['name' => $customer['name'], 'email' => $customer['email']],
-        'external_reference'   => $orderId,
-        'back_urls'            => ['success' => $back('exito'), 'failure' => $back('fallido'), 'pending' => $back('pendiente')],
-        'statement_descriptor' => 'AMANDOESENCIAS',
-        'metadata'             => ['order_id' => $orderId],
-    ];
-    // Mercado Pago solo acepta retorno automático y webhooks hacia URLs https.
-    if ($isHttps) {
-        $preference['auto_return'] = 'approved';
-        $preference['notification_url'] = $site . '/api/webhooks/mercadopago';
-    }
-
-    [$status, $response] = http_request('POST', MP_API . '/checkout/preferences', [
-        'Authorization: Bearer ' . $token,
-        'Content-Type: application/json',
-        'X-Idempotency-Key: ' . $orderId,
-    ], (string)json_encode($preference, JSON_UNESCAPED_UNICODE));
-
-    $pref = json_decode($response, true);
-    if ($status < 200 || $status >= 300 || !is_array($pref) || empty($pref['init_point'])) {
-        error_log('Mercado Pago preference error ' . $status . ' ' . substr($response, 0, 500));
-        set_order_status($orderId, 'error');
-        return json_out(['error' => 'No pudimos iniciar el pago. Intenta nuevamente en unos minutos.'], 502);
-    }
-    db()->prepare('UPDATE orders SET mp_preference_id = ?, updated_at = ? WHERE id = ?')
-        ->execute([(string)$pref['id'], now_sql(), $orderId]);
-
-    return json_out(['orderId' => $orderId, 'checkoutUrl' => $pref['init_point']]);
+    // 4. Crear el pago en la pasarela activa.
+    return $provider === 'mercadopago'
+        ? mp_create_payment($orderId, $lines, $customer)
+        : tbk_create_payment($orderId, (int)$order['order_number'], $total);
 }
 
 function validate_customer(array $c): ?string
@@ -159,21 +148,16 @@ function shop_order_status(string $id): Response
     if (!$order) {
         return json_out(['error' => 'Pedido no encontrado.'], 404);
     }
-    // Al volver de Mercado Pago llega ?payment_id=...; se verifica contra su API (no se confía en la URL).
-    $paymentId = (string)($_GET['payment_id'] ?? '');
-    if ($paymentId !== '' && preg_match('/^\d{1,20}$/', $paymentId) && $order['status'] !== 'approved'
-        && (string)config_value('mp_access_token', '') !== '') {
-        $payment = fetch_payment($paymentId);
-        if ($payment && ($payment['external_reference'] ?? null) === $id) {
-            apply_payment($order, $payment);
-            $order = get_order($id);
-        }
+    if (($order['payment_provider'] ?? '') === 'mercadopago') {
+        mp_sync_from_return($order);
+        $order = get_order($id) ?? $order;
     }
     $items = array_map(function (array $l): array {
         return ['title' => $l['title'], 'qty' => $l['qty']];
     }, json_decode((string)$order['items_json'], true) ?: []);
     return json_out([
         'id'        => $order['id'],
+        'number'    => format_order_number((int)$order['order_number']),
         'status'    => $order['status'],
         'total'     => (int)$order['total'],
         'delivery'  => $order['delivery_method'],
@@ -182,100 +166,18 @@ function shop_order_status(string $id): Response
     ]);
 }
 
-function shop_webhook(): Response
+/** Número de pedido para mostrar al cliente y al negocio, ej: AE-00000012. */
+function format_order_number(int $n): string
 {
-    $body = read_json();
-    $body = is_array($body) ? $body : [];
-    $query = raw_query();
-    $type = $query['type'] ?? ($body['type'] ?? '');
-    $dataId = (string)($query['data.id'] ?? ($body['data']['id'] ?? ''));
-    if ($type !== 'payment' || !preg_match('/^\d{1,20}$/', $dataId)) {
-        return json_out(null, 200);
-    }
-    $secret = (string)config_value('mp_webhook_secret', '');
-    if ($secret !== '' && !verify_mp_signature($secret, $dataId)) {
-        return json_out(['error' => 'Firma no válida.'], 401);
-    }
-    if ((string)config_value('mp_access_token', '') === '') {
-        return json_out(null, 200);
-    }
-    $payment = fetch_payment($dataId);
-    if ($payment && !empty($payment['external_reference'])) {
-        $order = get_order((string)$payment['external_reference']);
-        if ($order) {
-            apply_payment($order, $payment);
-        }
-    }
-    return json_out(null, 200);
-}
-
-/** Firma x-signature de Mercado Pago: HMAC-SHA256 de "id:<data.id>;request-id:<x-request-id>;ts:<ts>;". */
-function verify_mp_signature(string $secret, string $dataId): bool
-{
-    $parts = [];
-    foreach (explode(',', header_value('X-Signature')) as $p) {
-        $kv = explode('=', trim($p), 2);
-        if (count($kv) === 2) {
-            $parts[$kv[0]] = $kv[1];
-        }
-    }
-    if (empty($parts['ts']) || empty($parts['v1'])) {
-        return false;
-    }
-    $manifest = 'id:' . strtolower($dataId) . ';request-id:' . header_value('X-Request-Id') . ';ts:' . $parts['ts'] . ';';
-    return hash_equals(hmac_hex($secret, $manifest), $parts['v1']);
-}
-
-function fetch_payment(string $paymentId): ?array
-{
-    [$status, $response] = http_request('GET', MP_API . '/v1/payments/' . $paymentId, [
-        'Authorization: Bearer ' . (string)config_value('mp_access_token'),
-    ]);
-    if ($status !== 200) {
-        error_log('Mercado Pago payment lookup error ' . $status);
-        return null;
-    }
-    $data = json_decode($response, true);
-    return is_array($data) ? $data : null;
-}
-
-function apply_payment(array $order, array $payment): void
-{
-    switch ($payment['status'] ?? '') {
-        case 'approved':
-            $amountOk = ($payment['currency_id'] ?? '') === 'CLP'
-                && (int)round((float)($payment['transaction_amount'] ?? 0)) === (int)$order['total'];
-            $status = $amountOk ? 'approved' : 'amount_mismatch';
-            break;
-        case 'in_process':
-        case 'pending':
-        case 'authorized':
-            $status = 'in_process';
-            break;
-        case 'rejected':
-            $status = 'rejected';
-            break;
-        case 'cancelled':
-            $status = 'cancelled';
-            break;
-        case 'refunded':
-        case 'charged_back':
-            $status = 'refunded';
-            break;
-        default:
-            return;
-    }
-    // Un pedido aprobado no retrocede por avisos atrasados de otros intentos de pago.
-    if ($order['status'] === 'approved' && $status !== 'refunded') {
-        return;
-    }
-    db()->prepare('UPDATE orders SET status = ?, payment_id = ?, payment_status = ?, updated_at = ? WHERE id = ?')
-        ->execute([$status, (string)($payment['id'] ?? ''), (string)($payment['status'] ?? ''), now_sql(), $order['id']]);
+    return 'AE-' . str_pad((string)$n, 8, '0', STR_PAD_LEFT);
 }
 
 function get_order(string $id): ?array
 {
-    $st = db()->prepare('SELECT id, created_at, status, total, items_json, delivery_method, payment_id FROM orders WHERE id = ?');
+    $st = db()->prepare(
+        'SELECT id, order_number, created_at, status, total, items_json, delivery_method, payment_id, payment_provider, tbk_token
+         FROM orders WHERE id = ?'
+    );
     $st->execute([$id]);
     $row = $st->fetch();
     return $row === false ? null : $row;

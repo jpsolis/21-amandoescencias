@@ -3,7 +3,8 @@
  * API de la tienda Amando Esencias (hosting PHP + MySQL).
  * Mismas rutas que usaba la versión en Cloudflare, para que la página no cambie:
  *   GET  /api/catalog
- *   POST /api/checkout · GET /api/orders/{id} · POST /api/webhooks/mercadopago
+ *   GET  /api/payment-info · POST /api/checkout · GET /api/orders/{id}
+ *   GET|POST /api/webpay/retorno (Transbank) · POST /api/webhooks/mercadopago (Mercado Pago, en pausa)
  *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*
  */
 
@@ -16,6 +17,8 @@ require __DIR__ . '/lib/images.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/admin.php';
 require __DIR__ . '/lib/shop.php';
+require __DIR__ . '/lib/transbank.php';
+require __DIR__ . '/lib/mercadopago.php';
 
 ini_set('display_errors', '0');
 mb_internal_encoding('UTF-8');
@@ -36,11 +39,17 @@ function route(string $path, string $method): Response
         return json_out($catalog);
     }
 
+    if ($path === '/api/payment-info' && $method === 'GET') {
+        return shop_payment_info();
+    }
     if ($path === '/api/checkout' && $method === 'POST') {
         return shop_checkout();
     }
+    if ($path === '/api/webpay/retorno' && ($method === 'GET' || $method === 'POST')) {
+        return tbk_return();
+    }
     if ($path === '/api/webhooks/mercadopago' && $method === 'POST') {
-        return shop_webhook();
+        return mp_webhook();
     }
     if ($method === 'GET' && preg_match('#^/api/orders/([0-9a-f-]{36})$#', $path, $m)) {
         return shop_order_status($m[1]);

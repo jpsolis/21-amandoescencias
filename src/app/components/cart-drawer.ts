@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Icon } from './icon';
@@ -7,7 +7,23 @@ import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
 
 type View = 'cart' | 'checkout';
 
-/** Panel lateral del carro + formulario de compra (pago con Mercado Pago). */
+/** Pasarela activa según el servidor (GET /api/payment-info). */
+interface PaymentInfo {
+  provider: 'transbank' | 'mercadopago';
+  label: string;
+  enabled: boolean;
+  test?: boolean;
+}
+
+/** Respuesta de POST /api/checkout: Webpay entrega url + token; Mercado Pago, una URL. */
+interface CheckoutResponse {
+  orderId?: string;
+  checkoutUrl?: string;
+  redirect?: { url: string; token: string };
+  error?: string;
+}
+
+/** Panel lateral del carro + formulario de compra (pago con Webpay o Mercado Pago, según el servidor). */
 @Component({
   selector: 'app-cart-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +44,8 @@ export class CartDrawer {
   protected readonly maxQty = MAX_QTY_PER_LINE;
   protected readonly totalLabel = computed(() => clp.format(this.cart.total()));
   protected readonly fmt = (n: number) => clp.format(n);
+  /** Nombre de la pasarela para los textos ("Webpay", "Mercado Pago"); vacío si no se pudo consultar. */
+  protected readonly gateway = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
@@ -55,6 +73,17 @@ export class CartDrawer {
     // Región, comuna y dirección solo son obligatorias con envío a domicilio.
     this.form.controls.delivery.valueChanges.subscribe((d) => this.toggleAddress(d === 'envio'));
     this.toggleAddress(true);
+
+    afterNextRender(() => void this.loadPaymentInfo());
+  }
+
+  private async loadPaymentInfo(): Promise<void> {
+    try {
+      const res = await fetch('/api/payment-info');
+      if (res.ok) this.gateway.set(((await res.json()) as PaymentInfo).label ?? '');
+    } catch {
+      /* sin conexión: los textos quedan genéricos */
+    }
   }
 
   protected close(): void {
@@ -95,7 +124,11 @@ export class CartDrawer {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: this.cart.toCheckoutItems(), customer: this.form.getRawValue() }),
       });
-      const data = (await res.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as CheckoutResponse;
+      if (res.ok && data.redirect?.url && data.redirect.token) {
+        this.submitToGateway(data.redirect.url, data.redirect.token);
+        return;
+      }
       if (!res.ok || !data.checkoutUrl) {
         throw new Error(data.error || 'No pudimos iniciar el pago. Intenta nuevamente.');
       }
@@ -105,6 +138,20 @@ export class CartDrawer {
       this.submitError.set(message);
       this.submitting.set(false);
     }
+  }
+
+  /** Webpay exige llegar con un formulario POST que lleve el token en el campo token_ws. */
+  private submitToGateway(url: string, token: string): void {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'token_ws';
+    input.value = token;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
   }
 
   private toggleAddress(required: boolean): void {

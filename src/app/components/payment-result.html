@@ -28,7 +28,7 @@
       <div class="icon wait" aria-hidden="true"><app-icon name="clock" /></div>
       <h2 id="pay-title">Tu pago está en revisión</h2>
       <p id="pay-desc">
-        Pedido <strong>N° {{ shortId() }}</strong>. Mercado Pago está procesando el pago; te confirmaremos apenas se apruebe.
+        Pedido <strong>N° {{ shortId() }}</strong>. El pago se está procesando; te confirmaremos apenas se apruebe.
       </p>
       <a class="btn btn-primary" [href]="waLink()" target="_blank" rel="noopener">
         <app-icon name="whatsapp" /> Escríbenos por WhatsApp
@@ -45,7 +45,7 @@
     @case ('unknown') {
       <div class="icon wait" aria-hidden="true"><app-icon name="clock" /></div>
       <h2 id="pay-title">No pudimos confirmar tu pago</h2>
-      <p id="pay-desc">Revisa tu conexión. Si el pago se realizó, te llegará el comprobante de Mercado Pago a tu correo.</p>
+      <p id="pay-desc">Revisa tu conexión. Si el pago se realizó, escríbenos por WhatsApp y lo confirmamos.</p>
       <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
     }
   }

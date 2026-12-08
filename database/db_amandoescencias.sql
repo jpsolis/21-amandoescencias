@@ -68,7 +68,8 @@ CREATE TABLE `aromas` (
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `orders`;
 CREATE TABLE `orders` (
-  `id`               CHAR(36)     NOT NULL COMMENT 'UUID; también es external_reference en Mercado Pago',
+  `id`               CHAR(36)     NOT NULL COMMENT 'UUID; session_id en Webpay / external_reference en Mercado Pago',
+  `order_number`     INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Número de pedido correlativo (AE-00000012)',
   `created_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `status`           ENUM('pending','approved','in_process','rejected','cancelled','refunded','amount_mismatch','error')
@@ -83,10 +84,17 @@ CREATE TABLE `orders` (
   `notes`            VARCHAR(500) NULL DEFAULT NULL,
   `items_json`       LONGTEXT     NOT NULL COMMENT 'Líneas del pedido (JSON): título, aroma, cantidad y precio',
   `total`            INT UNSIGNED NOT NULL COMMENT 'CLP, solo productos (envío por pagar)',
+  `payment_provider` VARCHAR(20)  NULL DEFAULT NULL COMMENT 'transbank | mercadopago',
   `mp_preference_id` VARCHAR(100) NULL DEFAULT NULL,
-  `payment_id`       VARCHAR(30)  NULL DEFAULT NULL,
+  `payment_id`       VARCHAR(30)  NULL DEFAULT NULL COMMENT 'Código de autorización (Webpay) o id de pago (Mercado Pago)',
   `payment_status`   VARCHAR(30)  NULL DEFAULT NULL,
+  `tbk_token`        VARCHAR(64)  NULL DEFAULT NULL COMMENT 'Token de la transacción Webpay',
+  `card_last4`       VARCHAR(4)   NULL DEFAULT NULL COMMENT 'Últimos 4 dígitos de la tarjeta',
+  `payment_type_code` VARCHAR(4)  NULL DEFAULT NULL COMMENT 'VD débito, VN crédito, VC/SI/S2/NC cuotas, VP prepago',
+  `installments_number` TINYINT UNSIGNED NULL DEFAULT NULL COMMENT 'Cantidad de cuotas',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_orders_number` (`order_number`),
+  KEY `idx_orders_tbk_token` (`tbk_token`),
   KEY `idx_orders_status_created` (`status`, `created_at`),
   KEY `idx_orders_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pedidos';

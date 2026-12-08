@@ -5,6 +5,8 @@ import { whatsappLink } from '../data/site.data';
 
 interface OrderInfo {
   id: string;
+  /** Número legible del pedido (ej. AE-00000012); no existe en la versión Cloudflare. */
+  number?: string;
   status: 'pending' | 'approved' | 'in_process' | 'rejected' | 'cancelled' | 'refunded' | 'amount_mismatch' | 'error';
   total: number;
   delivery: 'envio' | 'retiro';
@@ -14,8 +16,8 @@ interface OrderInfo {
 type Outcome = 'loading' | 'approved' | 'pending' | 'failed' | 'unknown';
 
 /**
- * Resultado del pago al volver de Mercado Pago (/?pago=exito|pendiente|fallido&pedido=<id>&payment_id=...).
- * El estado se confirma con el servidor, que a su vez lo consulta a Mercado Pago.
+ * Resultado del pago al volver de la pasarela (/?pago=exito|pendiente|fallido&pedido=<id>[&payment_id=...]).
+ * El estado se confirma con el servidor (Webpay: ya confirmado en /api/webpay/retorno; Mercado Pago: se consulta).
  */
 @Component({
   selector: 'app-payment-result',
@@ -30,7 +32,7 @@ export class PaymentResult {
 
   protected readonly outcome = signal<Outcome>('loading');
   protected readonly order = signal<OrderInfo | null>(null);
-  protected readonly shortId = computed(() => this.order()?.id.slice(0, 8).toUpperCase() ?? '');
+  protected readonly shortId = computed(() => this.order()?.number ?? this.order()?.id.slice(0, 8).toUpperCase() ?? '');
   protected readonly total = computed(() => clp.format(this.order()?.total ?? 0));
   protected readonly waLink = computed(() =>
     whatsappLink(`Hola, acabo de comprar en la página web. Mi número de pedido es ${this.shortId()}.`),
@@ -72,7 +74,7 @@ export class PaymentResult {
       } else if (info.status === 'in_process' || (info.status === 'pending' && pago === 'pendiente')) {
         this.outcome.set('pending');
       } else if (info.status === 'pending' && pago === 'exito') {
-        // Mercado Pago aún no confirma: se muestra como en revisión.
+        // La pasarela aún no confirma: se muestra como en revisión.
         this.outcome.set('pending');
       } else {
         this.outcome.set('failed');

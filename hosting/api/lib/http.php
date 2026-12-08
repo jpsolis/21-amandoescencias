@@ -15,6 +15,9 @@ final class Response
     /** @var array<string,string> */
     public $headers;
 
+    /** @var string|null redirección (303) en vez de JSON */
+    public $location = null;
+
     public function __construct($data, int $status = 200, array $headers = [])
     {
         $this->data = $data;
@@ -24,6 +27,12 @@ final class Response
 
     public function send(): void
     {
+        if ($this->location !== null) {
+            http_response_code(303);
+            header('Location: ' . $this->location);
+            header('Cache-Control: no-store');
+            return;
+        }
         http_response_code($this->status);
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
@@ -38,6 +47,14 @@ final class Response
 function json_out($data, int $status = 200, array $headers = []): Response
 {
     return new Response($data, $status, $headers);
+}
+
+/** Redirección 303 (se usa al volver de la pasarela de pago). */
+function redirect_to(string $url): Response
+{
+    $r = new Response(null, 303);
+    $r->location = $url;
+    return $r;
 }
 
 /**

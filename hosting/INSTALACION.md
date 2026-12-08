@@ -47,14 +47,30 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
      ```
      C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
      ```
-   - `mp_access_token` / `mp_webhook_secret`: credenciales de Mercado Pago (opcional por ahora).
+   - `payment_provider`: `'transbank'` (Webpay Plus, activo) o `'mercadopago'` (en pausa).
+   - `tbk_environment`: `'integration'` = pruebas sin dinero real (usa las credenciales públicas de
+     Transbank si los dos campos siguientes quedan vacíos); `'production'` = cobros reales.
+   - `tbk_commerce_code` / `tbk_api_key_secret`: código de comercio y llave secreta de Webpay Plus
+     (solo para producción). La llave secreta se pega **solo** en este archivo, nunca en chats ni en git.
+   - `mp_access_token` / `mp_webhook_secret`: credenciales de Mercado Pago (en pausa).
 
 ## 6. Probar
 - `https://tienda.amandoesencias.cl` → la tienda muestra los productos.
 - `https://tienda.amandoesencias.cl/intranet` → login con el usuario del paso 5.
 - `https://tienda.amandoesencias.cl/api/catalog` → responde con los productos en JSON.
 
-## Mercado Pago
+## Transbank Webpay Plus
+- Retorno de Webpay (lo envía la tienda en cada pago, no hay que configurarlo en Transbank):
+  `https://tienda.amandoesencias.cl/api/webpay/retorno`
+- **Actualizar la base de datos una sola vez** (si se creó antes del 08-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-08_transbank.sql`.
+  Agrega el número de pedido correlativo (AE-00000001…) y los datos del pago Webpay. No borra datos.
+- Prueba en ambiente de integración: tarjeta Visa `4051 8856 0044 6623`, vencimiento cualquiera futuro,
+  CVV `123`; en el banco simulado RUT `11.111.111-1`, clave `123`.
+- Paso a producción: `tbk_environment` → `'production'` + código de comercio y llave secreta reales.
+  Transbank pide una compra real de validación (ej. producto de $50).
+
+## Mercado Pago (en pausa)
 Webhook (Tus integraciones → Webhooks → evento *Pagos*):
 `https://tienda.amandoesencias.cl/api/webhooks/mercadopago`
 
