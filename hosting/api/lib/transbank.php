@@ -185,9 +185,48 @@ function tbk_apply_result(array $order, array $r): void
         isset($r['card_detail']['card_number']) ? substr((string)$r['card_detail']['card_number'], -4) : null,
         isset($r['payment_type_code']) ? substr((string)$r['payment_type_code'], 0, 4) : null,
         $installments,
-        now_sql(),
+        tbk_sql_date($r['transaction_date'] ?? null), // fecha de la transacción (comprobante)
         $order['id'],
     ]);
+}
+
+/** Fecha ISO de Transbank (ej. 2026-12-08T20:30:12.345Z) -> DATETIME UTC; si no viene, la hora actual. */
+function tbk_sql_date($value): string
+{
+    if (is_string($value) && $value !== '') {
+        try {
+            $d = new DateTimeImmutable($value);
+            return $d->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        } catch (Exception $e) {
+            // formato inesperado: se usa la hora actual
+        }
+    }
+    return now_sql();
+}
+
+/** Datos del pago que Transbank exige mostrar en el comprobante de una compra aprobada. */
+function tbk_receipt(array $order): array
+{
+    $code = (string)($order['payment_type_code'] ?? '');
+    $n = (int)($order['installments_number'] ?? 0);
+    $types = [
+        'VD' => ['Débito', 'Venta débito'],
+        'VP' => ['Prepago', 'Venta prepago'],
+        'VN' => ['Crédito', 'Sin cuotas'],
+        'VC' => ['Crédito', 'Cuotas normales'],
+        'SI' => ['Crédito', '3 cuotas sin interés'],
+        'S2' => ['Crédito', '2 cuotas sin interés'],
+        'NC' => ['Crédito', $n . ' cuotas sin interés'],
+    ];
+    [$type, $installmentType] = $types[$code] ?? ['Crédito', $code];
+    return [
+        'date'              => iso_date($order['updated_at']),
+        'authorizationCode' => (string)($order['payment_id'] ?? ''),
+        'paymentType'       => $type,
+        'installmentType'   => $installmentType,
+        'installments'      => $n,
+        'cardLast4'         => (string)($order['card_last4'] ?? ''),
+    ];
 }
 
 function tbk_redirect_result(array $order): Response

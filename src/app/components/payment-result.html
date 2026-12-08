@@ -9,7 +9,20 @@
       <div class="icon ok" aria-hidden="true"><app-icon name="check" /></div>
       <h2 id="pay-title">¡Gracias por tu compra!</h2>
       <p id="pay-desc">Tu pago fue aprobado. Pedido <strong>N° {{ shortId() }}</strong> por <strong>{{ total() }}</strong>.</p>
-      <ul class="items">
+      @if (payment(); as p) {
+        <dl class="receipt" aria-label="Comprobante de pago">
+          <div><dt>Comercio</dt><dd>{{ commerce }}</dd></div>
+          <div><dt>N° de pedido</dt><dd>{{ shortId() }}</dd></div>
+          <div><dt>Monto</dt><dd>{{ total() }} CLP</dd></div>
+          <div><dt>Fecha</dt><dd>{{ paidAt() }}</dd></div>
+          <div><dt>Código de autorización</dt><dd>{{ p.authorizationCode }}</dd></div>
+          <div><dt>Tipo de pago</dt><dd>{{ p.paymentType }}</dd></div>
+          <div><dt>Tipo de cuota</dt><dd>{{ p.installmentType }}</dd></div>
+          <div><dt>Cantidad de cuotas</dt><dd>{{ p.installments > 0 ? p.installments : 'Sin cuotas' }}</dd></div>
+          <div><dt>Tarjeta</dt><dd>**** {{ p.cardLast4 }}</dd></div>
+        </dl>
+      }
+      <ul class="items" aria-label="Productos comprados">
         @for (i of order()?.items ?? []; track $index) {
           <li>{{ i.qty }} × {{ i.title }}</li>
         }
@@ -39,6 +52,10 @@
       <div class="icon bad" aria-hidden="true"><app-icon name="x" /></div>
       <h2 id="pay-title">El pago no se completó</h2>
       <p id="pay-desc">No se realizó ningún cobro. Tus productos siguen en el carro para que lo intentes nuevamente.</p>
+      <p class="note">
+        Puede deberse a datos de la tarjeta mal ingresados, saldo o cupo insuficiente, una tarjeta no habilitada
+        para compras por internet, o a que la compra se anuló o expiró en Webpay.
+      </p>
       <button type="button" class="btn btn-primary" (click)="retry()"><app-icon name="cart" /> Volver al carro</button>
       <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
     }

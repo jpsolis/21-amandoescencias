@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Icon } from './icon';
 import { CartService, clp } from '../cart/cart.service';
-import { whatsappLink } from '../data/site.data';
+import { BUSINESS, whatsappLink } from '../data/site.data';
 
 interface OrderInfo {
   id: string;
@@ -11,7 +11,22 @@ interface OrderInfo {
   total: number;
   delivery: 'envio' | 'retiro';
   items: { title: string; qty: number }[];
+  /** Datos del pago Webpay para el comprobante (solo compras aprobadas con Transbank). */
+  payment?: {
+    date: string;
+    authorizationCode: string;
+    paymentType: string;
+    installmentType: string;
+    installments: number;
+    cardLast4: string;
+  } | null;
 }
+
+const dateFmt = new Intl.DateTimeFormat('es-CL', {
+  timeZone: 'America/Santiago',
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
 
 type Outcome = 'loading' | 'approved' | 'pending' | 'failed' | 'unknown';
 
@@ -34,6 +49,12 @@ export class PaymentResult {
   protected readonly order = signal<OrderInfo | null>(null);
   protected readonly shortId = computed(() => this.order()?.number ?? this.order()?.id.slice(0, 8).toUpperCase() ?? '');
   protected readonly total = computed(() => clp.format(this.order()?.total ?? 0));
+  protected readonly commerce = BUSINESS.name;
+  protected readonly payment = computed(() => this.order()?.payment ?? null);
+  protected readonly paidAt = computed(() => {
+    const d = this.payment()?.date;
+    return d ? dateFmt.format(new Date(d)) : '';
+  });
   protected readonly waLink = computed(() =>
     whatsappLink(`Hola, acabo de comprar en la página web. Mi número de pedido es ${this.shortId()}.`),
   );

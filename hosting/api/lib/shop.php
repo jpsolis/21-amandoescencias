@@ -163,6 +163,9 @@ function shop_order_status(string $id): Response
         'delivery'  => $order['delivery_method'],
         'items'     => $items,
         'createdAt' => iso_date($order['created_at']),
+        // Comprobante Webpay (solo compras aprobadas).
+        'payment'   => ($order['payment_provider'] ?? '') === 'transbank' && $order['status'] === 'approved'
+            ? tbk_receipt($order) : null,
     ]);
 }
 
@@ -175,7 +178,8 @@ function format_order_number(int $n): string
 function get_order(string $id): ?array
 {
     $st = db()->prepare(
-        'SELECT id, order_number, created_at, status, total, items_json, delivery_method, payment_id, payment_provider, tbk_token
+        'SELECT id, order_number, created_at, updated_at, status, total, items_json, delivery_method, payment_id,
+                payment_provider, tbk_token, card_last4, payment_type_code, installments_number
          FROM orders WHERE id = ?'
     );
     $st->execute([$id]);
