@@ -3,6 +3,7 @@
  * API de la tienda Amando Esencias (hosting PHP + MySQL).
  * Mismas rutas que usaba la versión en Cloudflare, para que la página no cambie:
  *   GET  /api/catalog
+ *   GET  /api/events · POST /api/events/{id}/checkout (cursos con cupos)
  *   GET  /api/payment-info · POST /api/checkout · GET /api/orders/{id}
  *   GET|POST /api/webpay/retorno (Transbank) · POST /api/webhooks/mercadopago (Mercado Pago, en pausa)
  *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*
@@ -19,6 +20,7 @@ require __DIR__ . '/lib/admin.php';
 require __DIR__ . '/lib/shop.php';
 require __DIR__ . '/lib/transbank.php';
 require __DIR__ . '/lib/mercadopago.php';
+require __DIR__ . '/lib/events.php';
 
 ini_set('display_errors', '0');
 mb_internal_encoding('UTF-8');
@@ -37,6 +39,13 @@ function route(string $path, string $method): Response
         unset($p);
         // Sin caché: los cambios de la intranet se ven de inmediato en la tienda.
         return json_out($catalog);
+    }
+
+    if ($path === '/api/events' && $method === 'GET') {
+        return events_public();
+    }
+    if ($method === 'POST' && preg_match('#^/api/events/(\d{1,10})/checkout$#', $path, $m)) {
+        return event_checkout((int)$m[1]);
     }
 
     if ($path === '/api/payment-info' && $method === 'GET') {

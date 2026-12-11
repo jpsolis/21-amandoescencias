@@ -101,6 +101,7 @@ export class SiteMenu {
     { id: 'servicios', label: 'Servicios' },
     { id: 'tienda', label: 'Tienda' },
     { id: 'ofertas', label: 'Ofertas' },
+    { id: 'cursos', label: 'Cursos' },
     { id: 'opiniones', label: 'Opiniones' },
     { id: 'contacto', label: 'Contacto' },
   ];

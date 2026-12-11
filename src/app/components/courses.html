@@ -1,0 +1,156 @@
+<section id="cursos" class="section courses" aria-labelledby="cursos-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="eyebrow">Aprende con nosotros</p>
+      <h2 id="cursos-title" class="section-title">Cursos y talleres</h2>
+      <p class="section-lead">
+        Aprende a crear tus propias esencias y aromas para tu hogar. Reserva tu cupo y paga en línea de forma segura.
+      </p>
+    </header>
+
+    @switch (status()) {
+      @case ('loading') {
+        <ul class="grid" aria-busy="true" aria-label="Cargando cursos">
+          @for (s of [1, 2]; track s) {
+            <li><div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div></li>
+          }
+        </ul>
+      }
+      @case ('error') {
+        <div class="load-error" role="alert">
+          <p>No pudimos cargar los cursos. Revisa tu conexión.</p>
+          <button type="button" class="btn btn-ghost" (click)="load()">Reintentar</button>
+        </div>
+      }
+      @default {
+        @if (events().length) {
+          <ul class="grid">
+            @for (e of events(); track e.id) {
+              <li>
+                <article class="course" [class.sold-out]="e.seatsLeft === 0" [attr.aria-labelledby]="'curso-' + e.id">
+                  <div class="media">
+                    @if (e.image; as img) {
+                      <img [src]="img" [alt]="e.title" width="720" height="480" loading="lazy" />
+                    } @else {
+                      <span class="media-icon"><app-icon name="flask" /></span>
+                    }
+                    <p class="date-badge">{{ dateLabel(e.date, 'short') }}</p>
+                    @if (e.seatsLeft === 0) { <p class="tag">Agotado</p> }
+                  </div>
+                  <div class="body">
+                    <h3 [id]="'curso-' + e.id">{{ e.title }}</h3>
+                    <ul class="meta">
+                      <li><app-icon name="calendar" /> {{ dateLabel(e.date) }}</li>
+                      <li><app-icon name="clock" /> {{ timeLabel(e) }}</li>
+                      <li><app-icon name="map-pin" /> {{ e.location }}</li>
+                      <li>
+                        <app-icon name="users" />
+                        @if (e.seatsLeft === 0) {
+                          Sin cupos disponibles
+                        } @else {
+                          {{ e.seatsLeft === 1 ? 'Queda 1 cupo' : 'Quedan ' + e.seatsLeft + ' cupos' }}
+                        }
+                      </li>
+                    </ul>
+                    @if (e.description) { <p class="desc">{{ e.description }}</p> }
+                    <div class="foot">
+                      <p class="price">
+                        <strong>{{ fmt(e.price) }}</strong> <span>por persona</span>
+                        @if (e.priceNote) { <span class="note">{{ e.priceNote }}</span> }
+                      </p>
+                      @if (e.seatsLeft > 0) {
+                        <button type="button" class="btn btn-primary" (click)="open(e)" [attr.aria-label]="'Inscribirme en ' + e.title">
+                          Inscribirme
+                        </button>
+                      } @else {
+                        <button type="button" class="btn btn-ghost" disabled>Agotado</button>
+                      }
+                    </div>
+                  </div>
+                </article>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty">
+            <p>Pronto anunciaremos nuevos cursos. Escríbenos y te avisamos cuando abramos inscripciones.</p>
+            <a class="btn btn-ghost" [href]="waLink" target="_blank" rel="noopener"><app-icon name="whatsapp" /> Avísame por WhatsApp</a>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
+
+<dialog #dialog class="enroll" aria-labelledby="ev-title" (click)="onBackdrop($event)" (close)="selected.set(null)">
+  @if (selected(); as e) {
+    <form class="panel" [formGroup]="form" (ngSubmit)="pay()" novalidate>
+      <header class="top">
+        <div>
+          <p class="eyebrow">Inscripción</p>
+          <h2 id="ev-title">{{ e.title }}</h2>
+          <p class="when">{{ dateLabel(e.date) }} · {{ timeLabel(e) }} · {{ e.location }}</p>
+        </div>
+        <button type="button" class="icon-btn" (click)="close()" aria-label="Cerrar" [disabled]="submitting()"><app-icon name="x" /></button>
+      </header>
+
+      <div class="fields">
+        <div class="field">
+          <label for="ev-name">Nombre y apellido</label>
+          <input id="ev-name" formControlName="name" autocomplete="name" [attr.aria-invalid]="invalid('name')" />
+          @if (invalid('name')) { <p class="error">Ingresa tu nombre y apellido.</p> }
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="ev-email">Correo</label>
+            <input id="ev-email" type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="invalid('email')" />
+            @if (invalid('email')) { <p class="error">Ingresa un correo válido.</p> }
+          </div>
+          <div class="field">
+            <label for="ev-phone">Teléfono</label>
+            <input id="ev-phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="+56 9 1234 5678" [attr.aria-invalid]="invalid('phone')" />
+            @if (invalid('phone')) { <p class="error">Ingresa un teléfono válido.</p> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="ev-seats">Cupos</label>
+          <select id="ev-seats" formControlName="seats" aria-describedby="ev-seats-help">
+            @for (n of seatOptions(); track n) { <option [ngValue]="n">{{ n }} {{ n === 1 ? 'persona' : 'personas' }}</option> }
+          </select>
+          <p class="help" id="ev-seats-help">{{ fmt(e.price) }} por persona{{ e.priceNote ? ' · ' + e.priceNote : '' }}.</p>
+        </div>
+
+        @if (providers().length > 1) {
+          <fieldset class="options">
+            <legend>Medio de pago</legend>
+            @for (p of providers(); track p.id) {
+              <label class="option">
+                <input type="radio" name="ev-provider" [value]="p.id" [checked]="selectedProvider() === p.id" (change)="chooseProvider(p.id)" />
+                <span><strong>{{ p.label }}</strong> {{ hints[p.id] }}</span>
+              </label>
+            }
+          </fieldset>
+        }
+
+        <div class="field">
+          <label for="ev-notes">Comentarios (opcional)</label>
+          <textarea id="ev-notes" formControlName="notes" rows="2" aria-describedby="ev-notes-help"></textarea>
+          <p class="help" id="ev-notes-help">Por ejemplo, el nombre de las otras personas que inscribes.</p>
+        </div>
+      </div>
+
+      <footer class="summary">
+        <p class="total"><span>Total</span><strong>{{ totalLabel() }}</strong></p>
+        @if (submitError()) { <p class="error submit-error" role="alert">{{ submitError() }}</p> }
+        <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting() || e.seatsLeft === 0">
+          @if (submitting()) {
+            <span class="spinner" aria-hidden="true"></span> Conectando con {{ gateway() || 'el medio de pago' }}…
+          } @else {
+            <app-icon name="lock" /> Pagar {{ totalLabel() }}{{ gateway() ? ' con ' + gateway() : '' }}
+          }
+        </button>
+        <p class="secure">Serás redirigido a {{ gatewayName(gateway()) }} para pagar de forma segura.</p>
+      </footer>
+    </form>
+  }
+</dialog>

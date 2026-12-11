@@ -8,6 +8,7 @@
  *   PUT    /api/admin/aromas               reemplaza la lista de aromas
  *   POST   /api/admin/images               sube imagen (cuerpo binario, Content-Type image/*)
  *   DELETE /api/admin/images?url=/uploads/productos/...   borra una imagen no usada
+ *   /api/admin/events...                    cursos e inscritos (ver events.php)
  */
 
 declare(strict_types=1);
@@ -15,6 +16,13 @@ declare(strict_types=1);
 function handle_admin(string $path, string $method): Response
 {
     $sub = substr($path, strlen('/api/admin'));
+
+    if (starts_with($sub, '/events')) {
+        $res = admin_events($sub, $method);
+        if ($res !== null) {
+            return $res;
+        }
+    }
 
     if ($sub === '/catalog' && $method === 'GET') {
         return json_out(load_catalog(true));
@@ -99,7 +107,7 @@ function handle_admin(string $path, string $method): Response
             return json_out(['error' => 'Imagen no válida.'], 400);
         }
         if (image_in_use($url)) {
-            return json_out(['error' => 'La imagen está en uso por un producto.'], 409);
+            return json_out(['error' => 'La imagen está en uso por un producto o curso.'], 409);
         }
         image_delete($url);
         return json_out(['ok' => true]);

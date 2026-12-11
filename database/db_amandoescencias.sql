@@ -77,13 +77,15 @@ CREATE TABLE `orders` (
   `customer_name`    VARCHAR(80)  NOT NULL,
   `email`            VARCHAR(120) NOT NULL,
   `phone`            VARCHAR(20)  NOT NULL,
-  `delivery_method`  ENUM('envio','retiro') NOT NULL COMMENT 'envio = por pagar; retiro = Machalí',
+  `delivery_method`  ENUM('envio','retiro','curso') NOT NULL COMMENT 'envio = por pagar; retiro = Machalí; curso = inscripción',
   `region`           VARCHAR(60)  NULL DEFAULT NULL,
   `comuna`           VARCHAR(60)  NULL DEFAULT NULL,
   `address`          VARCHAR(160) NULL DEFAULT NULL,
   `notes`            VARCHAR(500) NULL DEFAULT NULL,
   `items_json`       LONGTEXT     NOT NULL COMMENT 'Líneas del pedido (JSON): título, aroma, cantidad y precio',
   `total`            INT UNSIGNED NOT NULL COMMENT 'CLP, solo productos (envío por pagar)',
+  `curso_id`         INT UNSIGNED NULL DEFAULT NULL COMMENT 'Curso (solo inscripciones)',
+  `seats`            SMALLINT UNSIGNED NULL DEFAULT NULL COMMENT 'Cupos comprados (solo inscripciones)',
   `payment_provider` VARCHAR(20)  NULL DEFAULT NULL COMMENT 'transbank | mercadopago',
   `mp_preference_id` VARCHAR(100) NULL DEFAULT NULL,
   `payment_id`       VARCHAR(30)  NULL DEFAULT NULL COMMENT 'Código de autorización (Webpay) o id de pago (Mercado Pago)',
@@ -96,8 +98,31 @@ CREATE TABLE `orders` (
   UNIQUE KEY `uq_orders_number` (`order_number`),
   KEY `idx_orders_tbk_token` (`tbk_token`),
   KEY `idx_orders_status_created` (`status`, `created_at`),
-  KEY `idx_orders_email` (`email`)
+  KEY `idx_orders_email` (`email`),
+  KEY `idx_orders_curso` (`curso_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pedidos';
+
+-- ---------------------------------------------------------------------
+-- Cursos y talleres (las inscripciones son pedidos con delivery_method = 'curso')
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `cursos`;
+CREATE TABLE `cursos` (
+  `id`          INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  `title`       VARCHAR(100)      NOT NULL COMMENT 'Título del curso',
+  `description` VARCHAR(2000)     NOT NULL DEFAULT '' COMMENT 'Descripción',
+  `starts_at`   DATETIME          NOT NULL COMMENT 'Fecha y hora de inicio, hora de Chile (America/Santiago)',
+  `end_time`    TIME              NULL DEFAULT NULL COMMENT 'Hora de término (mismo día), opcional',
+  `location`    VARCHAR(160)      NOT NULL COMMENT 'Lugar',
+  `price`       INT UNSIGNED      NOT NULL COMMENT 'Valor por cupo en CLP',
+  `price_note`  VARCHAR(100)      NOT NULL DEFAULT '' COMMENT 'Nota junto al valor, ej: materiales incluidos',
+  `capacity`    SMALLINT UNSIGNED NOT NULL COMMENT 'Cupos totales',
+  `image_url`   VARCHAR(300)      NULL DEFAULT NULL,
+  `active`      TINYINT(1)        NOT NULL DEFAULT 1 COMMENT '0 = oculto en la página',
+  `created_at`  DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`  DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cursos_active_start` (`active`, `starts_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Cursos y talleres';
 
 -- ---------------------------------------------------------------------
 -- Intentos fallidos de login a la intranet (bloqueo tras 5 en 15 min)

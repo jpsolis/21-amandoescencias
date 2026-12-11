@@ -24,6 +24,16 @@ import { AdminApi } from './admin-api.service';
             <app-icon name="arrow-right" />
           </a>
         </li>
+        <li>
+          <a routerLink="/intranet/cursos" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="calendar" /></span>
+            <span>
+              <strong>Mantenedor de Cursos</strong>
+              <span class="desc">Crear, modificar y eliminar cursos: fecha, lugar, valor, cupos e inscritos.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
       </ul>
     </div>
   `,

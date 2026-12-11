@@ -1,0 +1,146 @@
+<dialog #dialog class="editor" aria-labelledby="ev-ed-title" (close)="onClose()">
+  <form class="shell" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <header class="top">
+      <h2 id="ev-ed-title">{{ isNew() ? 'Nuevo curso' : 'Editar curso' }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" aria-label="Cerrar sin guardar">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    <div class="body">
+      <!-- Imagen -->
+      <section class="block" aria-labelledby="ev-ed-img">
+        <h3 id="ev-ed-img">Imagen</h3>
+        <div class="image-row">
+          <div class="preview" [class.empty]="!image()">
+            @if (image(); as img) {
+              <img [src]="img" alt="Vista previa de la imagen del curso" />
+            } @else {
+              <app-icon name="image" />
+            }
+            @if (uploading()) {
+              <div class="busy" role="status"><span class="spinner" aria-hidden="true"></span> Subiendo…</div>
+            }
+          </div>
+          <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+            <app-icon name="upload" />
+            <p>Arrastra una imagen aquí o</p>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Elegir archivo
+              <input type="file" [accept]="accept" (change)="onFileInput($event)" [disabled]="uploading()" />
+            </label>
+            <p class="help">Opcional. JPG, PNG, WebP o AVIF. Se ajusta a 1200 px y se convierte a WebP.</p>
+            @if (image()) {
+              <button type="button" class="link-btn" (click)="removeImage()">Quitar imagen</button>
+            }
+          </div>
+        </div>
+        @if (imageError()) {
+          <p class="error-text" role="alert">{{ imageError() }}</p>
+        }
+      </section>
+
+      <!-- Datos -->
+      <section class="block" aria-labelledby="ev-ed-data">
+        <h3 id="ev-ed-data">Datos</h3>
+        <div class="field">
+          <label for="ev-ed-title-in">Título <span aria-hidden="true">*</span></label>
+          <input id="ev-ed-title-in" formControlName="title" required placeholder="Taller de home spray" [attr.aria-invalid]="invalid('title')" />
+          @if (invalid('title')) { <p class="error-text">Escribe el título (3 a 100 caracteres).</p> }
+        </div>
+        <div class="field">
+          <label for="ev-ed-desc">Descripción</label>
+          <textarea id="ev-ed-desc" formControlName="description" rows="5" maxlength="2000" aria-describedby="ev-ed-desc-help"></textarea>
+          <p class="help" id="ev-ed-desc-help">Qué aprenderán, qué incluye y qué deben llevar. Máx. 2000 caracteres.</p>
+        </div>
+      </section>
+
+      <!-- Fecha y lugar -->
+      <section class="block" aria-labelledby="ev-ed-when">
+        <h3 id="ev-ed-when">Fecha y lugar</h3>
+        <div class="cols-3">
+          <div class="field">
+            <label for="ev-ed-date">Fecha <span aria-hidden="true">*</span></label>
+            <input id="ev-ed-date" type="date" formControlName="date" required [attr.aria-invalid]="invalid('date')" />
+            @if (invalid('date')) { <p class="error-text">Elige la fecha.</p> }
+          </div>
+          <div class="field">
+            <label for="ev-ed-start">Hora de inicio <span aria-hidden="true">*</span></label>
+            <input id="ev-ed-start" type="time" formControlName="startTime" required [attr.aria-invalid]="invalid('startTime')" />
+            @if (invalid('startTime')) { <p class="error-text">Indica la hora.</p> }
+          </div>
+          <div class="field">
+            <label for="ev-ed-end">Hora de término</label>
+            <input id="ev-ed-end" type="time" formControlName="endTime" [attr.aria-invalid]="invalid('endTime')" />
+          </div>
+        </div>
+        <p class="help">Hora de Chile. El curso deja de mostrarse en la página cuando llega su hora de inicio.</p>
+        <div class="field">
+          <label for="ev-ed-loc">Lugar <span aria-hidden="true">*</span></label>
+          <input id="ev-ed-loc" formControlName="location" required placeholder="Taller Amando Esencias, Machalí" [attr.aria-invalid]="invalid('location')" />
+          @if (invalid('location')) { <p class="error-text">Indica el lugar.</p> }
+        </div>
+      </section>
+
+      <!-- Valor y cupos -->
+      <section class="block" aria-labelledby="ev-ed-price">
+        <h3 id="ev-ed-price">Valor y cupos</h3>
+        <div class="cols-3">
+          <div class="field">
+            <label for="ev-ed-price-in">Valor por persona <span aria-hidden="true">*</span></label>
+            <input id="ev-ed-price-in" type="number" min="50" step="1" inputmode="numeric" formControlName="price" placeholder="25000"
+                   [attr.aria-invalid]="invalid('price')" />
+            @if (invalid('price')) { <p class="error-text">Monto en pesos, mínimo $50.</p> }
+          </div>
+          <div class="field span-2">
+            <label for="ev-ed-note">Nota del valor</label>
+            <input id="ev-ed-note" formControlName="priceNote" maxlength="100" placeholder="Materiales incluidos" />
+          </div>
+        </div>
+        <div class="field cap">
+          <label for="ev-ed-cap">Cupos <span aria-hidden="true">*</span></label>
+          <input id="ev-ed-cap" type="number" min="1" max="1000" step="1" inputmode="numeric" formControlName="capacity" placeholder="12"
+                 aria-describedby="ev-ed-cap-help" [attr.aria-invalid]="invalid('capacity')" />
+          <p class="help" id="ev-ed-cap-help">
+            Cantidad máxima de alumnos.@if (paidSeats() > 0) { Ya hay {{ paidSeats() }} pagados. }
+          </p>
+        </div>
+      </section>
+
+      <!-- Opciones -->
+      <section class="block" aria-labelledby="ev-ed-opt">
+        <h3 id="ev-ed-opt">Opciones</h3>
+        <label class="check"><input type="checkbox" formControlName="active" /> Visible en la página</label>
+      </section>
+
+      @if (!isNew()) {
+        <section class="block danger" aria-labelledby="ev-ed-del">
+          <h3 id="ev-ed-del">Eliminar curso</h3>
+          @if (paidSeats() > 0) {
+            <p class="help">Este curso tiene inscritos con pago, por eso no se puede eliminar. Desmarca "Visible en la página" para ocultarlo.</p>
+          } @else if (!confirmDelete()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(true)"><app-icon name="trash" /> Eliminar curso</button>
+          } @else {
+            <p>¿Eliminar <strong>{{ event()?.title }}</strong>? Esta acción no se puede deshacer.</p>
+            <div class="row">
+              <button type="button" class="btn btn-danger btn-sm" (click)="remove()" [disabled]="deleting()">
+                {{ deleting() ? 'Eliminando…' : 'Sí, eliminar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(false)">Cancelar</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="foot">
+      @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+      <div class="row">
+        <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || uploading()">
+          @if (saving()) { <span class="spinner" aria-hidden="true"></span> Guardando… } @else { <app-icon name="check" /> Guardar }
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>

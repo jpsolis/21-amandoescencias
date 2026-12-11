@@ -8,7 +8,7 @@ export type IconName =
   | 'arrow-right' | 'file-down' | 'shirt' | 'flask' | 'truck' | 'users'
   | 'quote' | 'external' | 'whatsapp' | 'leaf' | 'chevron-left' | 'chevron-right'
   | 'cart' | 'plus' | 'minus' | 'trash' | 'x' | 'check' | 'lock' | 'package'
-  | 'menu' | 'image' | 'upload' | 'pencil' | 'search' | 'log-out' | 'home' | 'eye-off' | 'eye';
+  | 'menu' | 'image' | 'upload' | 'pencil' | 'search' | 'log-out' | 'home' | 'eye-off' | 'eye' | 'calendar';
 
 /** Mensajes de la barra de anuncio superior. */
 export const ANNOUNCEMENTS = ['Envíos a todo Chile', 'Talleres de aromas', 'Venta por mayor y marca propia'];

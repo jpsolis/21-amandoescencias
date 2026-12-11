@@ -4,31 +4,17 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Icon } from './icon';
 import { CartService, clp } from '../cart/cart.service';
 import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
+import {
+  PROVIDER_HINTS,
+  fetchPaymentProviders,
+  gatewayName,
+  goToGateway,
+  type CheckoutResponse,
+  type PaymentProvider,
+  type ProviderId,
+} from '../cart/gateway';
 
 type View = 'cart' | 'checkout';
-
-type ProviderId = 'transbank' | 'mercadopago';
-
-/** Pasarela ofrecida por el servidor (GET /api/payment-info → providers). */
-interface PaymentProvider {
-  id: ProviderId;
-  label: string;
-  test?: boolean;
-}
-
-/** Descripción breve de cada medio de pago en el formulario. */
-const PROVIDER_HINTS: Record<ProviderId, string> = {
-  transbank: 'Tarjetas de débito, crédito y prepago (Transbank)',
-  mercadopago: 'Tarjetas, saldo en Mercado Pago y otros medios',
-};
-
-/** Respuesta de POST /api/checkout: Webpay entrega url + token; Mercado Pago, una URL. */
-interface CheckoutResponse {
-  orderId?: string;
-  checkoutUrl?: string;
-  redirect?: { url: string; token: string };
-  error?: string;
-}
 
 /** Panel lateral del carro + formulario de compra (el comprador elige Webpay o Mercado Pago). */
 @Component({
@@ -55,6 +41,7 @@ export class CartDrawer {
   protected readonly providers = signal<PaymentProvider[]>([]);
   protected readonly selectedProvider = signal<ProviderId | ''>('');
   protected readonly hints = PROVIDER_HINTS;
+  protected readonly gatewayName = gatewayName;
   /** Nombre de la pasarela elegida para los textos ("Webpay", "Mercado Pago"); vacío si no se pudo consultar. */
   protected readonly gateway = computed(
     () => this.providers().find((p) => p.id === this.selectedProvider())?.label ?? '',
@@ -90,17 +77,11 @@ export class CartDrawer {
     afterNextRender(() => void this.loadPaymentInfo());
   }
 
+  /** Sin conexión, la lista queda vacía y los textos quedan genéricos. */
   private async loadPaymentInfo(): Promise<void> {
-    try {
-      const res = await fetch('/api/payment-info');
-      if (!res.ok) return;
-      const info = (await res.json()) as { providers?: PaymentProvider[] };
-      const list = (info.providers ?? []).filter((p) => p.id in PROVIDER_HINTS);
-      this.providers.set(list);
-      if (list.length) this.selectedProvider.set(list[0].id);
-    } catch {
-      /* sin conexión: los textos quedan genéricos */
-    }
+    const list = await fetchPaymentProviders();
+    this.providers.set(list);
+    if (list.length) this.selectedProvider.set(list[0].id);
   }
 
   protected chooseProvider(id: ProviderId): void {
@@ -151,33 +132,14 @@ export class CartDrawer {
         }),
       });
       const data = (await res.json().catch(() => ({}))) as CheckoutResponse;
-      if (res.ok && data.redirect?.url && data.redirect.token) {
-        this.submitToGateway(data.redirect.url, data.redirect.token);
-        return;
-      }
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok || !goToGateway(data)) {
         throw new Error(data.error || 'No pudimos iniciar el pago. Intenta nuevamente.');
       }
-      window.location.href = data.checkoutUrl;
     } catch (err) {
       const message = err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Sin conexión. Revisa tu internet e intenta nuevamente.';
       this.submitError.set(message);
       this.submitting.set(false);
     }
-  }
-
-  /** Webpay exige llegar con un formulario POST que lleve el token en el campo token_ws. */
-  private submitToGateway(url: string, token: string): void {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = url;
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = 'token_ws';
-    input.value = token;
-    form.appendChild(input);
-    document.body.appendChild(form);
-    form.submit();
   }
 
   private toggleAddress(required: boolean): void {

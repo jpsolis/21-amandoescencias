@@ -42,6 +42,7 @@ import { CartService } from '../cart/cart.service';
           <li><a href="#servicios">Servicios</a></li>
           <li><a href="#tienda">Tienda</a></li>
           <li><a href="#ofertas">Ofertas</a></li>
+          <li><a href="#cursos">Cursos</a></li>
           <li><a href="#opiniones">Opiniones</a></li>
           <li><a href="#contacto">Contacto</a></li>
         </ul>

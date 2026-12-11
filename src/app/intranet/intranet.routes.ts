@@ -6,6 +6,7 @@ import { LoginPage } from './login-page';
 import { IntranetShell } from './intranet-shell';
 import { IntranetHome } from './intranet-home';
 import { ImageManager } from './image-manager/image-manager';
+import { EventManager } from './events/event-manager';
 
 /** Solo deja pasar con sesión de administrador; si no, va al login y luego vuelve. */
 export const adminGuard: CanActivateFn = async (_route, state) => {
@@ -29,6 +30,7 @@ export const INTRANET_ROUTES: Routes = [
         children: [
           { path: '', component: IntranetHome, title: 'Intranet | Amando Esencias' },
           { path: 'imagenes', component: ImageManager, title: 'Administrador de imágenes | Intranet Amando Esencias' },
+          { path: 'cursos', component: EventManager, title: 'Mantenedor de Cursos | Intranet Amando Esencias' },
         ],
       },
     ],

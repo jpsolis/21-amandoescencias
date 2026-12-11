@@ -23,6 +23,9 @@ import { AdminApi } from './admin-api.service';
         <a routerLink="/intranet/imagenes" routerLinkActive="active">
           <app-icon name="image" /> <span>Administrador de imágenes</span>
         </a>
+        <a routerLink="/intranet/cursos" routerLinkActive="active">
+          <app-icon name="calendar" /> <span>Mantenedor de Cursos</span>
+        </a>
       </nav>
       <div class="user">
         <a routerLink="/" class="btn btn-ghost btn-sm">Ver sitio</a>

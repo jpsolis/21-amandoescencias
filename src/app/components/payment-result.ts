@@ -9,7 +9,8 @@ interface OrderInfo {
   number?: string;
   status: 'pending' | 'approved' | 'in_process' | 'rejected' | 'cancelled' | 'refunded' | 'amount_mismatch' | 'error';
   total: number;
-  delivery: 'envio' | 'retiro';
+  /** 'curso' = inscripción a un curso (no usa el carro). */
+  delivery: 'envio' | 'retiro' | 'curso';
   items: { title: string; qty: number }[];
   /** Datos del pago para el comprobante (solo compras aprobadas). */
   payment?: {
@@ -52,12 +53,17 @@ export class PaymentResult {
   protected readonly total = computed(() => clp.format(this.order()?.total ?? 0));
   protected readonly commerce = BUSINESS.name;
   protected readonly payment = computed(() => this.order()?.payment ?? null);
+  protected readonly isCourse = computed(() => this.order()?.delivery === 'curso');
   protected readonly paidAt = computed(() => {
     const d = this.payment()?.date;
     return d ? dateFmt.format(new Date(d)) : '';
   });
   protected readonly waLink = computed(() =>
-    whatsappLink(`Hola, acabo de comprar en la página web. Mi número de pedido es ${this.shortId()}.`),
+    whatsappLink(
+      this.isCourse()
+        ? `Hola, acabo de inscribirme en un curso en la página web. Mi número de pedido es ${this.shortId()}.`
+        : `Hola, acabo de comprar en la página web. Mi número de pedido es ${this.shortId()}.`,
+    ),
   );
 
   constructor() {
@@ -70,7 +76,8 @@ export class PaymentResult {
 
   protected retry(): void {
     this.close();
-    this.cart.isOpen.set(true);
+    if (this.isCourse()) document.getElementById('cursos')?.scrollIntoView({ behavior: 'smooth' });
+    else this.cart.isOpen.set(true);
   }
 
   private async check(): Promise<void> {
@@ -92,7 +99,7 @@ export class PaymentResult {
       this.order.set(info);
       if (info.status === 'approved') {
         this.outcome.set('approved');
-        this.cart.clear();
+        if (info.delivery !== 'curso') this.cart.clear();
       } else if (info.status === 'in_process' || (info.status === 'pending' && pago === 'pendiente')) {
         this.outcome.set('pending');
       } else if (info.status === 'pending' && pago === 'exito') {

@@ -7,7 +7,7 @@
     }
     @case ('approved') {
       <div class="icon ok" aria-hidden="true"><app-icon name="check" /></div>
-      <h2 id="pay-title">¡Gracias por tu compra!</h2>
+      <h2 id="pay-title">{{ isCourse() ? '¡Tu inscripción está lista!' : '¡Gracias por tu compra!' }}</h2>
       <p id="pay-desc">Tu pago fue aprobado. Pedido <strong>N° {{ shortId() }}</strong> por <strong>{{ total() }}</strong>.</p>
       @if (payment(); as p) {
         <dl class="receipt" aria-label="Comprobante de pago">
@@ -28,15 +28,17 @@
           }
         </dl>
       }
-      <ul class="items" aria-label="Productos comprados">
+      <ul class="items" [attr.aria-label]="isCourse() ? 'Cupos comprados' : 'Productos comprados'">
         @for (i of order()?.items ?? []; track $index) {
           <li>{{ i.qty }} × {{ i.title }}</li>
         }
       </ul>
       <p class="note">
-        {{ order()?.delivery === 'retiro'
-          ? 'Te contactaremos por WhatsApp para coordinar el retiro en Machalí.'
-          : 'Te avisaremos cuando despachemos tu pedido (envío por pagar).' }}
+        {{ isCourse()
+          ? 'Te esperamos en el curso. Te contactaremos por WhatsApp o correo con los detalles.'
+          : order()?.delivery === 'retiro'
+            ? 'Te contactaremos por WhatsApp para coordinar el retiro en Machalí.'
+            : 'Te avisaremos cuando despachemos tu pedido (envío por pagar).' }}
       </p>
       <a class="btn btn-primary" [href]="waLink()" target="_blank" rel="noopener">
         <app-icon name="whatsapp" /> Enviar comprobante por WhatsApp
@@ -57,12 +59,17 @@
     @case ('failed') {
       <div class="icon bad" aria-hidden="true"><app-icon name="x" /></div>
       <h2 id="pay-title">El pago no se completó</h2>
-      <p id="pay-desc">No se realizó ningún cobro. Tus productos siguen en el carro para que lo intentes nuevamente.</p>
+      <p id="pay-desc">
+        No se realizó ningún cobro.
+        {{ isCourse() ? 'Puedes intentar inscribirte nuevamente.' : 'Tus productos siguen en el carro para que lo intentes nuevamente.' }}
+      </p>
       <p class="note">
         Puede deberse a datos de la tarjeta mal ingresados, saldo o cupo insuficiente, una tarjeta no habilitada
         para compras por internet, o a que la compra se anuló o expiró en Webpay.
       </p>
-      <button type="button" class="btn btn-primary" (click)="retry()"><app-icon name="cart" /> Volver al carro</button>
+      <button type="button" class="btn btn-primary" (click)="retry()">
+        @if (isCourse()) { <app-icon name="calendar" /> Volver a los cursos } @else { <app-icon name="cart" /> Volver al carro }
+      </button>
       <button type="button" class="btn btn-ghost" (click)="close()">Cerrar</button>
     }
     @case ('unknown') {

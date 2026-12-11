@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
+import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
 
 /** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
 export class ApiError extends Error {
@@ -58,6 +59,27 @@ export class AdminApi {
   saveAromas(groups: AromaGroup[]): Promise<{ aromaGroups: AromaGroup[] }> {
     return this.request('PUT', '/aromas', groups);
   }
+
+  // ------------------------------------------------------------ cursos
+
+  async getEvents(): Promise<CourseEvent[]> {
+    return (await this.request<{ events: CourseEvent[] }>('GET', '/events')).events;
+  }
+
+  /** Crea (id null) o actualiza un curso. */
+  saveEvent(event: CourseEventInput, id: number | null): Promise<CourseEvent> {
+    return id === null ? this.request<CourseEvent>('POST', '/events', event) : this.request<CourseEvent>('PUT', `/events/${id}`, event);
+  }
+
+  deleteEvent(id: number): Promise<void> {
+    return this.request('DELETE', `/events/${id}`);
+  }
+
+  async getEnrollments(id: number): Promise<Enrollment[]> {
+    return (await this.request<{ enrollments: Enrollment[] }>('GET', `/events/${id}/enrollments`)).enrollments;
+  }
+
+  // ------------------------------------------------------------ imágenes
 
   async uploadImage(file: Blob): Promise<string> {
     const data = await this.request<{ url: string }>('POST', '/images', file);

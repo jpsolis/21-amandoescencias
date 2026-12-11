@@ -51,8 +51,11 @@ function mp_receipt(array $order): array
     ];
 }
 
-/** Crea la preferencia de pago y devuelve la URL de Mercado Pago a la que se envía al comprador. */
-function mp_create_payment(string $orderId, array $lines, array $customer): Response
+/**
+ * Crea la preferencia de pago y devuelve la URL de Mercado Pago a la que se envía al comprador.
+ * $extra se agrega a la preferencia (ej. vencimiento de la reserva de cupos de un curso).
+ */
+function mp_create_payment(string $orderId, array $lines, array $customer, array $extra = []): Response
 {
     $site = site_url();
     $back = function (string $estado) use ($site, $orderId): string {
@@ -73,7 +76,7 @@ function mp_create_payment(string $orderId, array $lines, array $customer): Resp
         'back_urls'            => ['success' => $back('exito'), 'failure' => $back('fallido'), 'pending' => $back('pendiente')],
         'statement_descriptor' => 'AMANDOESENCIAS',
         'metadata'             => ['order_id' => $orderId],
-    ];
+    ] + $extra;
     // Mercado Pago solo acepta retorno automático y webhooks hacia URLs https.
     if (starts_with($site, 'https://')) {
         $preference['auto_return'] = 'approved';

@@ -1,0 +1,93 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1 class="page-title">Mantenedor de Cursos</h1>
+      <p class="page-lead">Crea los cursos que se muestran en la página, con fecha, lugar, valor y cupos, y revisa quiénes se inscribieron.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
+      <app-icon name="plus" /> Nuevo curso
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Cursos">
+    <button type="button" role="tab" id="tab-proximos" aria-controls="panel-cursos"
+            [attr.aria-selected]="tab() === 'proximos'" (click)="tab.set('proximos')">
+      Próximos <span class="count">{{ upcoming().length }}</span>
+    </button>
+    <button type="button" role="tab" id="tab-pasados" aria-controls="panel-cursos"
+            [attr.aria-selected]="tab() === 'pasados'" (click)="tab.set('pasados')">
+      Realizados <span class="count">{{ pastEvents().length }}</span>
+    </button>
+  </div>
+
+  <div class="live" aria-live="polite">
+    @if (notice()) { <p class="notice notice-ok">{{ notice() }}</p> }
+  </div>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando cursos…</p>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p class="notice notice-error">{{ loadError() }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @default {
+      <section id="panel-cursos" role="tabpanel" [attr.aria-labelledby]="tab() === 'proximos' ? 'tab-proximos' : 'tab-pasados'">
+        <ul class="grid">
+          @for (e of visible(); track e.id) {
+            <li class="panel-card item" [class.hidden-item]="e.active === false">
+              <div class="thumb">
+                @if (e.image; as img) {
+                  <img [src]="img" [alt]="e.title" loading="lazy" width="320" height="240" />
+                } @else {
+                  <span class="no-img"><app-icon name="calendar" /> Sin imagen</span>
+                }
+                <div class="tags">
+                  @if (e.active === false) { <span class="tag tag-muted"><app-icon name="eye-off" /> Oculto</span> }
+                  @if (e.seatsLeft === 0) { <span class="tag tag-muted">Agotado</span> }
+                </div>
+              </div>
+              <div class="info">
+                <p class="cat">{{ dateLabel(e.date, 'short') }} · {{ timeLabel(e) }}</p>
+                <h2>{{ e.title }}</h2>
+                <dl class="meta">
+                  <div><dt>Lugar</dt><dd>{{ e.location }}</dd></div>
+                  <div><dt>Valor</dt><dd>{{ fmt(e.price) }}{{ e.priceNote ? ' · ' + e.priceNote : '' }}</dd></div>
+                  <div><dt>Pagados</dt><dd>{{ e.seatsConfirmed ?? 0 }} de {{ e.capacity }} cupos</dd></div>
+                  <div><dt>Disponibles</dt><dd>{{ e.seatsLeft }}</dd></div>
+                </dl>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editing.set(e)" [attr.aria-label]="'Editar ' + e.title">
+                  <app-icon name="pencil" /> Editar
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="viewing.set(e)" [attr.aria-label]="'Ver inscritos de ' + e.title">
+                  <app-icon name="users" /> Inscritos ({{ e.seatsConfirmed ?? 0 }})
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">
+              {{ tab() === 'proximos' ? 'No hay cursos próximos. Crea uno con "Nuevo curso".' : 'Aún no hay cursos realizados.' }}
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <app-event-editor
+    [event]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted($event)"
+    (closed)="editing.set(undefined)" />
+}
+
+@if (viewing(); as v) {
+  <app-event-enrollments [event]="v" (closed)="viewing.set(null)" />
+}

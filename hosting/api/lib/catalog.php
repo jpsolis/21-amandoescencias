@@ -249,10 +249,16 @@ function product_image_url(string $id)
     return $row === false ? false : $row['image_url'];
 }
 
+/** ¿La imagen la usa algún producto (distinto de $exceptProductId) o algún curso? */
 function image_in_use(string $url, string $exceptProductId = ''): bool
 {
     $st = db()->prepare('SELECT COUNT(*) FROM products WHERE image_url = ? AND id <> ?');
     $st->execute([$url, $exceptProductId]);
+    if ((int)$st->fetchColumn() > 0) {
+        return true;
+    }
+    $st = db()->prepare('SELECT COUNT(*) FROM cursos WHERE image_url = ?');
+    $st->execute([$url]);
     return (int)$st->fetchColumn() > 0;
 }
 

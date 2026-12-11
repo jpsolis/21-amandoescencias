@@ -98,6 +98,10 @@ if (!exists) {
     sql(readFileSync(join(root, 'database', dump), 'utf8'));
     console.log(`Datos cargados desde database/${dump}.`);
   }
+} else if (!sql(`SHOW TABLES LIKE 'cursos'`, DB_NAME).includes('cursos')) {
+  // Base local creada antes de los cursos: aplicar su migración una vez.
+  sql(readFileSync(join(root, 'database/2026-12-11_cursos.sql'), 'utf8'), DB_NAME);
+  console.log('Migración de cursos aplicada a la base local.');
 }
 
 // 2) Configuración local de la API (solo si no existe)
