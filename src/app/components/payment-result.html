@@ -15,11 +15,17 @@
           <div><dt>N° de pedido</dt><dd>{{ shortId() }}</dd></div>
           <div><dt>Monto</dt><dd>{{ total() }} CLP</dd></div>
           <div><dt>Fecha</dt><dd>{{ paidAt() }}</dd></div>
-          <div><dt>Código de autorización</dt><dd>{{ p.authorizationCode }}</dd></div>
+          <div><dt>Medio de pago</dt><dd>{{ p.provider === 'mercadopago' ? 'Mercado Pago' : 'Webpay' }}</dd></div>
+          <div>
+            <dt>{{ p.provider === 'mercadopago' ? 'N° de operación' : 'Código de autorización' }}</dt>
+            <dd>{{ p.authorizationCode }}</dd>
+          </div>
           <div><dt>Tipo de pago</dt><dd>{{ p.paymentType }}</dd></div>
-          <div><dt>Tipo de cuota</dt><dd>{{ p.installmentType }}</dd></div>
-          <div><dt>Cantidad de cuotas</dt><dd>{{ p.installments > 0 ? p.installments : 'Sin cuotas' }}</dd></div>
-          <div><dt>Tarjeta</dt><dd>**** {{ p.cardLast4 }}</dd></div>
+          @if (p.cardLast4) {
+            <div><dt>Tipo de cuota</dt><dd>{{ p.installmentType }}</dd></div>
+            <div><dt>Cantidad de cuotas</dt><dd>{{ p.installments > 0 ? p.installments : 'Sin cuotas' }}</dd></div>
+            <div><dt>Tarjeta</dt><dd>**** {{ p.cardLast4 }}</dd></div>
+          }
         </dl>
       }
       <ul class="items" aria-label="Productos comprados">

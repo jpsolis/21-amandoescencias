@@ -112,7 +112,9 @@ return [
     'admin_user' => '',
     'admin_password_hash' => '',
     'session_secret' => '${randomBytes(32).toString('hex')}',
-    'payment_provider' => 'transbank',
+    'payment_providers' => ['transbank', 'mercadopago'],
+    // Para probar Mercado Pago: Access Token de un usuario de prueba y 'mp_test' => true.
+    'mp_access_token' => '',
     'tbk_environment' => 'integration',
 ];
 `,

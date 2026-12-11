@@ -32,8 +32,9 @@ return [
     //   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     'session_secret' => '',
 
-    // Pasarela de pago activa: 'transbank' (Webpay Plus) o 'mercadopago' (en pausa).
-    'payment_provider' => 'transbank',
+    // Pasarelas que se ofrecen al comprador, en orden (la primera queda preseleccionada).
+    // Solo aparecen las que tienen sus credenciales completas más abajo.
+    'payment_providers' => ['transbank', 'mercadopago'],
 
     // Transbank Webpay Plus.
     //   'integration' = ambiente de PRUEBAS (sin dinero real). Si los dos campos siguientes quedan
@@ -43,7 +44,10 @@ return [
     'tbk_commerce_code'  => '',   // código de comercio (12 dígitos, empieza con 5970)
     'tbk_api_key_secret' => '',   // llave secreta (Tbk-Api-Key-Secret). Nunca compartirla.
 
-    // Mercado Pago (en pausa). Solo se usa con 'payment_provider' => 'mercadopago'.
-    'mp_access_token'   => '',
-    'mp_webhook_secret' => '',
+    // Mercado Pago (Checkout Pro). Se ofrece cuando 'mp_access_token' tiene valor.
+    'mp_access_token'   => '',      // Access Token (APP_USR-...). Nunca compartirlo.
+    'mp_webhook_secret' => '',      // Clave secreta del webhook (Tus integraciones → Webhooks).
+    'mp_test'           => false,   // true mientras se usen credenciales de usuarios de prueba.
+    // Webhook a configurar en Mercado Pago (evento "Pagos"):
+    //   https://tienda.amandoesencias.cl/api/webhooks/mercadopago
 ];

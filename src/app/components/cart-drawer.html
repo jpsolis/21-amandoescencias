@@ -123,6 +123,19 @@
             </div>
           }
 
+          @if (providers().length > 1) {
+            <fieldset class="delivery payment">
+              <legend>Medio de pago</legend>
+              @for (p of providers(); track p.id) {
+                <label class="option">
+                  <input type="radio" name="co-provider" [value]="p.id" [checked]="selectedProvider() === p.id"
+                         (change)="chooseProvider(p.id)" />
+                  <span><strong>{{ p.label }}</strong> {{ hints[p.id] }}</span>
+                </label>
+              }
+            </fieldset>
+          }
+
           <div class="field">
             <label for="co-notes">Comentarios (opcional)</label>
             <textarea id="co-notes" formControlName="notes" rows="3" aria-describedby="co-notes-help"></textarea>

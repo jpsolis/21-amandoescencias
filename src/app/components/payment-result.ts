@@ -11,8 +11,9 @@ interface OrderInfo {
   total: number;
   delivery: 'envio' | 'retiro';
   items: { title: string; qty: number }[];
-  /** Datos del pago Webpay para el comprobante (solo compras aprobadas con Transbank). */
+  /** Datos del pago para el comprobante (solo compras aprobadas). */
   payment?: {
+    provider?: 'transbank' | 'mercadopago';
     date: string;
     authorizationCode: string;
     paymentType: string;

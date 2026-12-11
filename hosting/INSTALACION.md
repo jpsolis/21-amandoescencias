@@ -47,12 +47,14 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
      ```
      C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
      ```
-   - `payment_provider`: `'transbank'` (Webpay Plus, activo) o `'mercadopago'` (en pausa).
+   - `payment_providers`: pasarelas que se ofrecen al comprador, ej. `['transbank', 'mercadopago']`
+     (la primera queda preseleccionada). Solo aparecen las que tienen sus credenciales completas.
    - `tbk_environment`: `'integration'` = pruebas sin dinero real (usa las credenciales públicas de
      Transbank si los dos campos siguientes quedan vacíos); `'production'` = cobros reales.
    - `tbk_commerce_code` / `tbk_api_key_secret`: código de comercio y llave secreta de Webpay Plus
      (solo para producción). La llave secreta se pega **solo** en este archivo, nunca en chats ni en git.
-   - `mp_access_token` / `mp_webhook_secret`: credenciales de Mercado Pago (en pausa).
+   - `mp_access_token` / `mp_webhook_secret`: credenciales de Mercado Pago. `mp_test` en `true`
+     mientras se usen credenciales de usuarios de prueba.
 
 ## 6. Probar
 - `https://tienda.amandoesencias.cl` → la tienda muestra los productos.
@@ -70,9 +72,13 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - Paso a producción: `tbk_environment` → `'production'` + código de comercio y llave secreta reales.
   Transbank pide una compra real de validación (ej. producto de $50).
 
-## Mercado Pago (en pausa)
-Webhook (Tus integraciones → Webhooks → evento *Pagos*):
-`https://tienda.amandoesencias.cl/api/webhooks/mercadopago`
+## Mercado Pago
+1. En Mercado Pago Developers → *Tus integraciones*, crear una aplicación *Checkout Pro*.
+2. Webhook (*Webhooks* → evento *Pagos*): `https://tienda.amandoesencias.cl/api/webhooks/mercadopago`.
+   Copiar la *clave secreta* que se genera en `mp_webhook_secret`.
+3. Pruebas: crear usuarios de prueba (vendedor y comprador), poner el Access Token del vendedor de
+   prueba en `mp_access_token` con `'mp_test' => true`, y pagar con la cuenta del comprador de prueba.
+4. Producción: Access Token de producción del negocio y `'mp_test' => false`.
 
 ## Actualizar la tienda más adelante
 1. `npm run build:hosting`

@@ -7,13 +7,20 @@ import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
 
 type View = 'cart' | 'checkout';
 
-/** Pasarela activa según el servidor (GET /api/payment-info). */
-interface PaymentInfo {
-  provider: 'transbank' | 'mercadopago';
+type ProviderId = 'transbank' | 'mercadopago';
+
+/** Pasarela ofrecida por el servidor (GET /api/payment-info → providers). */
+interface PaymentProvider {
+  id: ProviderId;
   label: string;
-  enabled: boolean;
   test?: boolean;
 }
+
+/** Descripción breve de cada medio de pago en el formulario. */
+const PROVIDER_HINTS: Record<ProviderId, string> = {
+  transbank: 'Tarjetas de débito, crédito y prepago (Transbank)',
+  mercadopago: 'Tarjetas, saldo en Mercado Pago y otros medios',
+};
 
 /** Respuesta de POST /api/checkout: Webpay entrega url + token; Mercado Pago, una URL. */
 interface CheckoutResponse {
@@ -23,7 +30,7 @@ interface CheckoutResponse {
   error?: string;
 }
 
-/** Panel lateral del carro + formulario de compra (pago con Webpay o Mercado Pago, según el servidor). */
+/** Panel lateral del carro + formulario de compra (el comprador elige Webpay o Mercado Pago). */
 @Component({
   selector: 'app-cart-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,8 +51,14 @@ export class CartDrawer {
   protected readonly maxQty = MAX_QTY_PER_LINE;
   protected readonly totalLabel = computed(() => clp.format(this.cart.total()));
   protected readonly fmt = (n: number) => clp.format(n);
-  /** Nombre de la pasarela para los textos ("Webpay", "Mercado Pago"); vacío si no se pudo consultar. */
-  protected readonly gateway = signal('');
+  /** Pasarelas disponibles y la elegida por el comprador. */
+  protected readonly providers = signal<PaymentProvider[]>([]);
+  protected readonly selectedProvider = signal<ProviderId | ''>('');
+  protected readonly hints = PROVIDER_HINTS;
+  /** Nombre de la pasarela elegida para los textos ("Webpay", "Mercado Pago"); vacío si no se pudo consultar. */
+  protected readonly gateway = computed(
+    () => this.providers().find((p) => p.id === this.selectedProvider())?.label ?? '',
+  );
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
@@ -80,10 +93,19 @@ export class CartDrawer {
   private async loadPaymentInfo(): Promise<void> {
     try {
       const res = await fetch('/api/payment-info');
-      if (res.ok) this.gateway.set(((await res.json()) as PaymentInfo).label ?? '');
+      if (!res.ok) return;
+      const info = (await res.json()) as { providers?: PaymentProvider[] };
+      const list = (info.providers ?? []).filter((p) => p.id in PROVIDER_HINTS);
+      this.providers.set(list);
+      if (list.length) this.selectedProvider.set(list[0].id);
     } catch {
       /* sin conexión: los textos quedan genéricos */
     }
+  }
+
+  protected chooseProvider(id: ProviderId): void {
+    this.selectedProvider.set(id);
+    this.submitError.set('');
   }
 
   protected close(): void {
@@ -122,7 +144,11 @@ export class CartDrawer {
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: this.cart.toCheckoutItems(), customer: this.form.getRawValue() }),
+        body: JSON.stringify({
+          items: this.cart.toCheckoutItems(),
+          customer: this.form.getRawValue(),
+          ...(this.selectedProvider() ? { provider: this.selectedProvider() } : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as CheckoutResponse;
       if (res.ok && data.redirect?.url && data.redirect.token) {

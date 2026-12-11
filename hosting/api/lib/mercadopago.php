@@ -1,7 +1,7 @@
 <?php
 /**
- * Pasarela Mercado Pago (Checkout Pro, API de Preferencias). EN PAUSA desde dic. 2026:
- * se activa con  'payment_provider' => 'mercadopago'  en la configuración.
+ * Pasarela Mercado Pago (Checkout Pro, API de Preferencias).
+ * Se ofrece si está en 'payment_providers' y tiene 'mp_access_token' en la configuración.
  *   POST /api/webhooks/mercadopago      aviso de Mercado Pago cuando cambia un pago
  */
 
@@ -12,6 +12,43 @@ const MP_API = 'https://api.mercadopago.com';
 function mp_configured(): bool
 {
     return (string)config_value('mp_access_token', '') !== '';
+}
+
+/** 'mp_test' => true en la configuración cuando se usan credenciales de usuarios de prueba. */
+function mp_is_test(): bool
+{
+    return (bool)config_value('mp_test', false);
+}
+
+/** Medio de pago de Mercado Pago -> código corto guardado en payment_type_code (VARCHAR 4). */
+const MP_PAYMENT_TYPES = [
+    'credit_card'   => ['MPCR', 'Crédito'],
+    'debit_card'    => ['MPDB', 'Débito'],
+    'prepaid_card'  => ['MPPP', 'Prepago'],
+    'account_money' => ['MPAM', 'Dinero en cuenta Mercado Pago'],
+    'ticket'        => ['MPTK', 'Pago en efectivo'],
+    'bank_transfer' => ['MPBT', 'Transferencia'],
+];
+
+/** Datos del pago de Mercado Pago para el comprobante de una compra aprobada. */
+function mp_receipt(array $order): array
+{
+    $code = (string)($order['payment_type_code'] ?? '');
+    $type = 'Mercado Pago';
+    foreach (MP_PAYMENT_TYPES as [$c, $label]) {
+        if ($c === $code) {
+            $type = $label;
+        }
+    }
+    $n = (int)($order['installments_number'] ?? 0);
+    return [
+        'date'              => iso_date($order['updated_at']),
+        'authorizationCode' => (string)($order['payment_id'] ?? ''), // N° de operación de Mercado Pago
+        'paymentType'       => $type,
+        'installmentType'   => $n > 1 ? 'En cuotas' : 'Sin cuotas',
+        'installments'      => $n > 1 ? $n : 0,
+        'cardLast4'         => (string)($order['card_last4'] ?? ''),
+    ];
 }
 
 /** Crea la preferencia de pago y devuelve la URL de Mercado Pago a la que se envía al comprador. */
@@ -161,6 +198,20 @@ function mp_apply_payment(array $order, array $payment): void
     if ($order['status'] === 'approved' && $status !== 'refunded') {
         return;
     }
-    db()->prepare('UPDATE orders SET status = ?, payment_id = ?, payment_status = ?, updated_at = ? WHERE id = ?')
-        ->execute([$status, (string)($payment['id'] ?? ''), (string)($payment['status'] ?? ''), now_sql(), $order['id']]);
+    $last4 = (string)($payment['card']['last_four_digits'] ?? '');
+    $installments = isset($payment['installments']) ? (int)$payment['installments'] : null;
+    db()->prepare(
+        'UPDATE orders SET status = ?, payment_id = ?, payment_status = ?, card_last4 = ?, payment_type_code = ?,
+           installments_number = ?, updated_at = ? WHERE id = ?'
+    )->execute([
+        $status,
+        substr((string)($payment['id'] ?? ''), 0, 30),
+        substr((string)($payment['status'] ?? ''), 0, 30),
+        $last4 !== '' ? substr($last4, -4) : null,
+        MP_PAYMENT_TYPES[(string)($payment['payment_type_id'] ?? '')][0] ?? null,
+        $installments !== null ? min(max($installments, 0), 255) : null,
+        // Fecha de aprobación entregada por Mercado Pago (para el comprobante).
+        $status === 'approved' ? tbk_sql_date($payment['date_approved'] ?? null) : now_sql(),
+        $order['id'],
+    ]);
 }

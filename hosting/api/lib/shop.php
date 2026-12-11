@@ -1,12 +1,13 @@
 <?php
 /**
  * Compra en línea (común a las pasarelas):
- *   GET  /api/payment-info          pasarela activa y si está configurada (para los textos de la página)
- *   POST /api/checkout              valida el carro, guarda el pedido y crea el pago en la pasarela activa
+ *   GET  /api/payment-info          pasarelas disponibles (para elegir en el formulario de compra)
+ *   POST /api/checkout              valida el carro, guarda el pedido y crea el pago en la pasarela elegida
  *   GET  /api/orders/{id}           estado del pedido (página de retorno)
  *
- * Pasarela activa: 'payment_provider' en la configuración → 'transbank' (por defecto) o 'mercadopago'.
- * Cada pasarela vive en su archivo: transbank.php, mercadopago.php.
+ * Pasarelas ofrecidas: 'payment_providers' en la configuración, ej. ['transbank', 'mercadopago'] (la primera
+ * es la preseleccionada). Solo se ofrecen las que tienen credenciales. Si no existe, se usa la antigua
+ * 'payment_provider' (una sola). Cada pasarela vive en su archivo: transbank.php, mercadopago.php.
  */
 
 declare(strict_types=1);
@@ -22,36 +23,65 @@ const PAYMENT_PROVIDERS = [
     'mercadopago' => 'Mercado Pago',
 ];
 
-function payment_provider(): string
+/** Pasarelas ofrecidas al comprador (configuradas y con credenciales), en el orden de la configuración. */
+function payment_providers(): array
 {
-    $p = (string)config_value('payment_provider', 'transbank');
-    return isset(PAYMENT_PROVIDERS[$p]) ? $p : 'transbank';
+    $list = config_value('payment_providers', null);
+    if (!is_array($list)) {
+        $list = [(string)config_value('payment_provider', 'transbank')];
+    }
+    $out = [];
+    foreach ($list as $p) {
+        $p = (string)$p;
+        if (isset(PAYMENT_PROVIDERS[$p]) && !in_array($p, $out, true) && provider_configured($p)) {
+            $out[] = $p;
+        }
+    }
+    return $out;
 }
 
-function payment_configured(): bool
+function provider_configured(string $p): bool
 {
-    return payment_provider() === 'mercadopago' ? mp_configured() : tbk_configured();
+    return $p === 'mercadopago' ? mp_configured() : tbk_configured();
+}
+
+function provider_is_test(string $p): bool
+{
+    return $p === 'transbank' ? tbk_environment() === 'integration' : mp_is_test();
 }
 
 function shop_payment_info(): Response
 {
-    $provider = payment_provider();
+    $providers = array_map(function (string $p): array {
+        return ['id' => $p, 'label' => PAYMENT_PROVIDERS[$p], 'test' => provider_is_test($p)];
+    }, payment_providers());
+    $first = $providers[0] ?? null;
     return json_out([
-        'provider' => $provider,
-        'label'    => PAYMENT_PROVIDERS[$provider],
-        'enabled'  => payment_configured(),
-        'test'     => $provider === 'transbank' && tbk_environment() === 'integration',
+        'providers' => $providers,
+        // Campos de la versión anterior (una sola pasarela).
+        'provider'  => $first['id'] ?? null,
+        'label'     => $first['label'] ?? '',
+        'enabled'   => $first !== null,
+        'test'      => $first['test'] ?? false,
     ]);
 }
 
 function shop_checkout(): Response
 {
-    if (!payment_configured()) {
+    $available = payment_providers();
+    if (!$available) {
         return json_out(['error' => 'El pago en línea aún no está configurado.'], 503);
     }
     $body = read_json();
     if (!is_array($body)) {
         return json_out(['error' => 'Solicitud no válida.'], 400);
+    }
+    // 0. Pasarela elegida por el comprador (si no indica, la primera disponible).
+    $provider = (string)($body['provider'] ?? '');
+    if ($provider === '') {
+        $provider = $available[0];
+    } elseif (!in_array($provider, $available, true)) {
+        return json_out(['error' => 'Ese medio de pago no está disponible. Elige otro.'], 400);
     }
 
     // 1. Productos: precios calculados en el servidor desde la base de datos.
@@ -97,7 +127,6 @@ function shop_checkout(): Response
     }
 
     // 3. Guardar el pedido como pendiente (order_number se asigna solo: AUTO_INCREMENT).
-    $provider = payment_provider();
     $orderId = uuid_v4();
     $now = now_sql();
     db()->prepare(
@@ -111,7 +140,7 @@ function shop_checkout(): Response
     ]);
     $order = get_order($orderId);
 
-    // 4. Crear el pago en la pasarela activa.
+    // 4. Crear el pago en la pasarela elegida.
     return $provider === 'mercadopago'
         ? mp_create_payment($orderId, $lines, $customer)
         : tbk_create_payment($orderId, (int)$order['order_number'], $total);
@@ -163,10 +192,21 @@ function shop_order_status(string $id): Response
         'delivery'  => $order['delivery_method'],
         'items'     => $items,
         'createdAt' => iso_date($order['created_at']),
-        // Comprobante Webpay (solo compras aprobadas).
-        'payment'   => ($order['payment_provider'] ?? '') === 'transbank' && $order['status'] === 'approved'
-            ? tbk_receipt($order) : null,
+        // Comprobante del pago (solo compras aprobadas).
+        'payment'   => $order['status'] === 'approved' ? payment_receipt($order) : null,
     ]);
+}
+
+function payment_receipt(array $order): ?array
+{
+    switch ($order['payment_provider'] ?? '') {
+        case 'transbank':
+            return ['provider' => 'transbank'] + tbk_receipt($order);
+        case 'mercadopago':
+            return ['provider' => 'mercadopago'] + mp_receipt($order);
+        default:
+            return null;
+    }
 }
 
 /** Número de pedido para mostrar al cliente y al negocio, ej: AE-00000012. */

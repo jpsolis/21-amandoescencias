@@ -5,8 +5,9 @@
 --
 -- Agrega columnas; NO borra ni modifica datos existentes.
 -- Los pedidos que ya existan reciben un número correlativo automáticamente.
--- Si al ejecutarlo aparece "Duplicate column name", la migración ya estaba
--- aplicada: no hay que hacer nada más.
+-- Si al ejecutarlo aparece el error #1060 ("Nombre duplicado de columna" /
+-- "Duplicate column name"), la migración ya estaba aplicada y este intento
+-- no cambió nada: no hay que hacer nada más.
 -- =====================================================================
 
 USE `amandoes_db_amandoescencias`;
