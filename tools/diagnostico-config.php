@@ -81,6 +81,34 @@ echo "\nOtros:\n";
 echo '  site_url        : ' . ($c['site_url'] ?? '(vacío)') . "\n";
 echo '  db.name         : ' . ($c['db']['name'] ?? '(vacío)') . "\n";
 echo '  mp_access_token : ' . ($len($c['mp_access_token'] ?? '') > 0 ? 'definido' : 'vacío') . "\n";
+
+// Pagos (sin mostrar claves: solo si están, su largo y su formato).
+$token = is_string($c['mp_access_token'] ?? null) ? $c['mp_access_token'] : '';
+$providers = $c['payment_providers'] ?? null;
+echo "\nPagos:\n";
+echo '  payment_providers : ' . (is_array($providers) ? '[' . implode(', ', array_map('strval', $providers)) . ']'
+    : 'NO DEFINIDO (se usa payment_provider)') . "\n";
+echo '  payment_provider  : ' . (array_key_exists('payment_provider', $c) ? var_export($c['payment_provider'], true) : '(no existe)') . "\n";
+echo '  mp_access_token   : ' . ($token === '' ? 'VACÍO' : (preg_match('/^(APP_USR|TEST)-[0-9a-f-]+$/i', $token)
+    ? 'OK (' . strlen($token) . ' caracteres, formato válido)'
+    : 'FORMATO EXTRAÑO (' . strlen($token) . ' caracteres; ¿espacios o comillas de más?)')) . "\n";
+echo '  mp_test           : ' . var_export($c['mp_test'] ?? '(no existe)', true) . "\n";
+echo '  mp_webhook_secret : ' . ($len($c['mp_webhook_secret'] ?? '') > 0 ? 'definido' : 'vacío') . "\n";
+echo '  tbk_environment   : ' . ($c['tbk_environment'] ?? '(no existe)') . "\n";
+$offered = [];
+foreach ((is_array($providers) ? $providers : [(string)($c['payment_provider'] ?? 'transbank')]) as $p) {
+    if ($p === 'mercadopago' && $token !== '') {
+        $offered[] = 'Mercado Pago';
+    } elseif ($p === 'transbank') {
+        $offered[] = 'Webpay';
+    }
+}
+echo '  => la tienda ofrece: ' . ($offered ? implode(', ', array_unique($offered)) : 'ningún medio de pago') . "\n";
+foreach (array_keys($c) as $k) {
+    if (preg_match('/^mp_|payment/', (string)$k) && !in_array($k, ['mp_access_token', 'mp_test', 'mp_webhook_secret', 'payment_providers', 'payment_provider'], true)) {
+        echo "  AVISO: clave desconocida '$k' (¿error de escritura?)\n";
+    }
+}
 // Conexión saliente a Mercado Pago (sin credenciales: se espera una respuesta 401 = "sin autorización").
 echo "\nConexión con Mercado Pago:\n";
 echo '  cURL disponible : ' . (function_exists('curl_init') ? 'sí' : 'no (se usará file_get_contents)') . "\n";
