@@ -341,7 +341,8 @@ function event_checkout(int $eventId): Response
         }
         $price = (int)$event['price'];
         $total = $price * $seats;
-        $when = (new DateTime((string)$event['starts_at']))->format('d/m/Y H:i');
+        // Sin "/": Mercado Pago las quita del título del ítem.
+        $when = (new DateTime((string)$event['starts_at']))->format('d-m-Y H:i');
         $line = [
             'productId' => 'curso-' . $eventId,
             'variantId' => 'cupo',
