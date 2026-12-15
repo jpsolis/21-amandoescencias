@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from './icon';
+import { PacksService } from '../catalog/packs.service';
 
 /** Menú sandwich: Intranet → Administrador de imágenes y Mantenedor de Cursos, y las secciones de la página. */
 @Component({
@@ -43,7 +44,7 @@ import { Icon } from './icon';
 
           <p class="label">En esta página</p>
           <ul class="group">
-            @for (s of sections; track s.id) {
+            @for (s of sections(); track s.id) {
               <li><a class="item" [href]="'#' + s.id" (click)="hide()">{{ s.label }}</a></li>
             }
           </ul>
@@ -101,15 +102,18 @@ import { Icon } from './icon';
 export class SiteMenu {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly open = signal(false);
-  protected readonly sections = [
+  private readonly packs = inject(PacksService).pack;
+  /** "Packs" solo aparece si la vitrina está visible. */
+  protected readonly sections = computed(() => [
     { id: 'inicio', label: 'Inicio' },
     { id: 'servicios', label: 'Servicios' },
     { id: 'tienda', label: 'Tienda' },
     { id: 'ofertas', label: 'Ofertas' },
+    ...(this.packs() ? [{ id: 'packs', label: 'Packs' }] : []),
     { id: 'cursos', label: 'Cursos' },
     { id: 'opiniones', label: 'Opiniones' },
     { id: 'contacto', label: 'Contacto' },
-  ];
+  ]);
 
   protected show(): void {
     this.dialog().nativeElement.showModal();

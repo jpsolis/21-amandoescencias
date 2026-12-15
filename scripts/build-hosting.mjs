@@ -35,6 +35,10 @@ cpSync(hosting, out, {
     const name = src.split(/[\\/]/).pop();
     if (name === 'config.php' || name === 'INSTALACION.md') return false;
     if (name === 'dev-router.php') return dev;
+    // Imágenes subidas en pruebas locales: nunca van al hosting (allá están las reales).
+    if (/[\\/]uploads[\\/]productos[\\/].+/.test(src)) return false;
+    // Registros locales de pagos.
+    if (/\.log(\.1)?$/.test(name)) return false;
     return true;
   },
 });

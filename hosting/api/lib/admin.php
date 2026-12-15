@@ -9,6 +9,7 @@
  *   POST   /api/admin/images               sube imagen (cuerpo binario, Content-Type image/*)
  *   DELETE /api/admin/images?url=/uploads/productos/...   borra una imagen no usada
  *   /api/admin/events...                    cursos e inscritos (ver events.php)
+ *   GET|PUT /api/admin/packs                vitrina de Packs (ver packs.php)
  */
 
 declare(strict_types=1);
@@ -22,6 +23,10 @@ function handle_admin(string $path, string $method): Response
         if ($res !== null) {
             return $res;
         }
+    }
+
+    if ($sub === '/packs') {
+        return admin_packs($sub, $method) ?? json_out(['error' => 'Ruta no encontrada.'], 404);
     }
 
     if ($sub === '/catalog' && $method === 'GET') {
@@ -107,7 +112,7 @@ function handle_admin(string $path, string $method): Response
             return json_out(['error' => 'Imagen no válida.'], 400);
         }
         if (image_in_use($url)) {
-            return json_out(['error' => 'La imagen está en uso por un producto o curso.'], 409);
+            return json_out(['error' => 'La imagen está en uso por un producto, un curso o la vitrina de Packs.'], 409);
         }
         image_delete($url);
         return json_out(['ok' => true]);

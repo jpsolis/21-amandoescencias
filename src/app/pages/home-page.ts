@@ -3,6 +3,7 @@ import { SiteHeader } from '../components/site-header';
 import { Hero } from '../components/hero';
 import { Services } from '../components/services';
 import { Offers } from '../components/offers';
+import { Packs } from '../components/packs';
 import { Shop } from '../components/shop';
 import { Courses } from '../components/courses';
 import { CartDrawer } from '../components/cart-drawer';
@@ -16,7 +17,7 @@ import { WhatsappFloat } from '../components/whatsapp-float';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteHeader, Hero, Services, Shop, Offers, Courses, Testimonials, Contact, SiteFooter, WhatsappFloat, CartDrawer, PaymentResult],
+  imports: [SiteHeader, Hero, Services, Shop, Offers, Packs, Courses, Testimonials, Contact, SiteFooter, WhatsappFloat, CartDrawer, PaymentResult],
   templateUrl: './home-page.html',
 })
 export class HomePage {}

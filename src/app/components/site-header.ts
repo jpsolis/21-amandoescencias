@@ -4,6 +4,7 @@ import { Icon } from './icon';
 import { SiteMenu } from './site-menu';
 import { ANNOUNCEMENTS, whatsappLink } from '../data/site.data';
 import { CartService } from '../cart/cart.service';
+import { PacksService } from '../catalog/packs.service';
 
 /** Barra de anuncio + encabezado con logo centrado y menú en una segunda fila. */
 @Component({
@@ -42,6 +43,9 @@ import { CartService } from '../cart/cart.service';
           <li><a href="#servicios">Servicios</a></li>
           <li><a href="#tienda">Tienda</a></li>
           <li><a href="#ofertas">Ofertas</a></li>
+          @if (packs()) {
+            <li><a href="#packs">Packs</a></li>
+          }
           <li><a href="#cursos">Cursos</a></li>
           <li><a href="#opiniones">Opiniones</a></li>
           <li><a href="#contacto">Contacto</a></li>
@@ -132,4 +136,6 @@ export class SiteHeader {
   protected readonly cart = inject(CartService);
   protected readonly waLink = whatsappLink();
   protected readonly announcements = ANNOUNCEMENTS;
+  /** El enlace "Packs" solo aparece si la vitrina está visible. */
+  protected readonly packs = inject(PacksService).pack;
 }

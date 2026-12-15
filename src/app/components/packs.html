@@ -1,0 +1,53 @@
+@if (pack(); as p) {
+<section id="packs" class="section packs" aria-labelledby="packs-title">
+  <div class="container">
+    <article class="card">
+      <div class="gallery">
+        <div class="main">
+          <img [src]="main()" [alt]="p.title + ' (imagen ' + position(main()) + ')'" loading="lazy" decoding="async" />
+        </div>
+
+        @if (thumbs().length > 0) {
+          <div class="carousel">
+            <button type="button" class="arrow" aria-label="Imágenes anteriores" aria-controls="packs-track"
+                    [disabled]="atStart()" (click)="scroll(-1)" [hidden]="!overflow()">
+              <app-icon name="chevron-left" />
+            </button>
+            <ul #track id="packs-track" class="track" aria-label="Más imágenes del pack" (scroll)="updateEdges()">
+              @for (img of thumbs(); track img; let i = $index) {
+                <li>
+                  <button type="button" class="thumb" (click)="select(i)"
+                          [attr.aria-label]="'Ver en grande la imagen ' + position(img)">
+                    <img [src]="img" alt="" loading="lazy" decoding="async" />
+                  </button>
+                </li>
+              }
+            </ul>
+            <button type="button" class="arrow" aria-label="Más imágenes" aria-controls="packs-track"
+                    [disabled]="atEnd()" (click)="scroll(1)" [hidden]="!overflow()">
+              <app-icon name="chevron-right" />
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="body">
+        <p class="eyebrow">Packs</p>
+        <h2 id="packs-title" class="section-title">{{ p.title }}</h2>
+        @if (p.description) {
+          <p class="description">{{ p.description }}</p>
+        }
+        @if (price(); as amount) {
+          <p class="price">
+            <strong>{{ amount }}</strong>
+            @if (p.priceNote) { <span class="note">{{ p.priceNote }}</span> }
+          </p>
+        }
+        <a class="btn btn-primary" href="#tienda" (click)="goToShop()">
+          <app-icon name="cart" /> Ver packs en la tienda
+        </a>
+      </div>
+    </article>
+  </div>
+</section>
+}

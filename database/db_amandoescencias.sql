@@ -125,6 +125,25 @@ CREATE TABLE `cursos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Cursos y talleres';
 
 -- ---------------------------------------------------------------------
+-- Vitrina de Packs (una sola fila, id = 1): imagen principal + 3 secundarias
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `vitrina_packs`;
+CREATE TABLE `vitrina_packs` (
+  `id`          TINYINT UNSIGNED NOT NULL COMMENT 'Siempre 1: hay una sola vitrina',
+  `title`       VARCHAR(100)     NOT NULL DEFAULT '',
+  `description` VARCHAR(1000)    NOT NULL DEFAULT '',
+  `price`       INT UNSIGNED     NULL DEFAULT NULL COMMENT 'CLP; NULL = no se muestra precio',
+  `price_note`  VARCHAR(100)     NOT NULL DEFAULT '' COMMENT 'Ej: "desde", "por pack"',
+  `image_main`  VARCHAR(300)     NULL DEFAULT NULL,
+  `image_2`     VARCHAR(300)     NULL DEFAULT NULL,
+  `image_3`     VARCHAR(300)     NULL DEFAULT NULL,
+  `image_4`     VARCHAR(300)     NULL DEFAULT NULL,
+  `active`      TINYINT(1)       NOT NULL DEFAULT 0 COMMENT 'Visible en la página',
+  `updated_at`  DATETIME         NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Vitrina de packs';
+
+-- ---------------------------------------------------------------------
 -- Intentos fallidos de login a la intranet (bloqueo tras 5 en 15 min)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `login_attempts`;

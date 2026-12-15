@@ -5,14 +5,15 @@ import { clp } from '../../cart/cart.service';
 import { AdminApi, ApiError } from '../admin-api.service';
 import { AromaEditor } from './aroma-editor';
 import { ProductEditor } from './product-editor';
+import { PacksEditor } from './packs-editor';
 
-type Tab = 'productos' | 'aromas';
+type Tab = 'productos' | 'aromas' | 'packs';
 
 /** Administrador de imágenes: todos los productos de la tienda con su imagen y atributos. */
 @Component({
   selector: 'app-image-manager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, ProductEditor, AromaEditor],
+  imports: [Icon, ProductEditor, AromaEditor, PacksEditor],
   templateUrl: './image-manager.html',
   styleUrl: './image-manager.css',
 })
@@ -89,6 +90,10 @@ export class ImageManager implements OnInit {
 
   protected onAromasSaved(groups: AromaGroup[]): void {
     this.aromaGroups.set(groups);
+  }
+
+  protected onPacksSaved(message: string): void {
+    this.flash(message);
   }
 
   private flash(text: string): void {

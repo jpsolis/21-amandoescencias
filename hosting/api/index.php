@@ -4,6 +4,7 @@
  * Mismas rutas que usaba la versión en Cloudflare, para que la página no cambie:
  *   GET  /api/catalog
  *   GET  /api/events · POST /api/events/{id}/checkout (cursos con cupos)
+ *   GET  /api/packs (vitrina de Packs)
  *   GET  /api/payment-info · POST /api/checkout · GET /api/orders/{id}
  *   GET|POST /api/webpay/retorno (Transbank) · POST /api/webhooks/mercadopago (Mercado Pago, en pausa)
  *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*
@@ -21,6 +22,7 @@ require __DIR__ . '/lib/shop.php';
 require __DIR__ . '/lib/transbank.php';
 require __DIR__ . '/lib/mercadopago.php';
 require __DIR__ . '/lib/events.php';
+require __DIR__ . '/lib/packs.php';
 
 ini_set('display_errors', '0');
 mb_internal_encoding('UTF-8');
@@ -41,6 +43,9 @@ function route(string $path, string $method): Response
         return json_out($catalog);
     }
 
+    if ($path === '/api/packs' && $method === 'GET') {
+        return packs_public();
+    }
     if ($path === '/api/events' && $method === 'GET') {
         return events_public();
     }

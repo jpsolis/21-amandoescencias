@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import type { AromaGroup, Catalog, Product } from '../data/catalog';
+import type { AromaGroup, Catalog, Category, Product } from '../data/catalog';
 
 export type CatalogStatus = 'loading' | 'ready' | 'error';
 
@@ -17,6 +17,8 @@ export class CatalogService {
   readonly products = signal<Product[]>([]);
   readonly aromaGroups = signal<AromaGroup[]>([]);
   readonly aromas = computed(() => this.aromaGroups().flatMap((g) => g.aromas));
+  /** Categoría elegida en la tienda (compartida para que otras secciones, como Packs, la cambien). */
+  readonly shopFilter = signal<Category | 'todos'>('todos');
 
   constructor() {
     if (this.isBrowser) void this.load();

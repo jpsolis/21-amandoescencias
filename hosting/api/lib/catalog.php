@@ -259,7 +259,16 @@ function image_in_use(string $url, string $exceptProductId = ''): bool
     }
     $st = db()->prepare('SELECT COUNT(*) FROM cursos WHERE image_url = ?');
     $st->execute([$url]);
-    return (int)$st->fetchColumn() > 0;
+    if ((int)$st->fetchColumn() > 0) {
+        return true;
+    }
+    try {
+        $st = db()->prepare('SELECT COUNT(*) FROM vitrina_packs WHERE ? IN (image_main, image_2, image_3, image_4)');
+        $st->execute([$url]);
+        return (int)$st->fetchColumn() > 0;
+    } catch (PDOException $e) {
+        return false; // tabla de la vitrina aún no creada
+    }
 }
 
 /** Inserta o reemplaza un producto y sus formatos en una transacción. */

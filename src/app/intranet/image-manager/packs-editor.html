@@ -1,0 +1,121 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando vitrina…</p>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <p class="notice notice-error">{{ loadError() }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+    </div>
+  }
+  @default {
+    <form class="panel-card wrap" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <p class="help">
+        Sección <strong>Packs</strong> de la página (después de Ofertas): una tarjeta con la imagen principal en grande
+        y las secundarias en un carrusel. Al tocar una secundaria, el visitante la ve en grande.
+        Los cambios se aplican al presionar <strong>Guardar vitrina</strong>.
+      </p>
+
+      <!-- Imágenes -->
+      <section class="block" aria-labelledby="pk-img">
+        <h3 id="pk-img">Imágenes</h3>
+        <ul class="slots">
+          @for (s of slots; track $index; let i = $index) {
+            <li class="slot" [class.main-slot]="i === 0">
+              <p class="slot-label">{{ s.label }}</p>
+              <div class="preview" [class.over]="dragSlot() === i"
+                   (dragover)="onDragOver(i, $event)" (dragleave)="dragSlot.set(null)" (drop)="onDrop(i, $event)">
+                @if (images()[i]; as img) {
+                  <img [src]="img" [alt]="'Vista previa: ' + s.label" />
+                } @else {
+                  <app-icon name="image" />
+                }
+                @if (uploadingSlot() === i) {
+                  <div class="busy" role="status"><span class="spinner" aria-hidden="true"></span> Subiendo…</div>
+                }
+              </div>
+              <p class="help">{{ s.help }}</p>
+              <div class="slot-actions">
+                <label class="btn btn-ghost btn-sm file-btn">
+                  {{ images()[i] ? 'Cambiar' : 'Subir imagen' }}
+                  <input type="file" [accept]="accept" (change)="onFileInput(i, $event)"
+                         [disabled]="uploadingSlot() !== null" [attr.aria-label]="(images()[i] ? 'Cambiar ' : 'Subir ') + s.label" />
+                </label>
+                @if (images()[i]) {
+                  <button type="button" class="link-btn" (click)="removeImage(i)" [attr.aria-label]="'Quitar ' + s.label">Quitar</button>
+                }
+              </div>
+              @if (i > 0 && images()[i]) {
+                <div class="slot-actions">
+                  <button type="button" class="icon-btn" (click)="move(i, -1)" [disabled]="i === 1"
+                          [attr.aria-label]="'Mover ' + s.label + ' a la izquierda'">
+                    <app-icon name="chevron-left" />
+                  </button>
+                  <button type="button" class="icon-btn" (click)="move(i, 1)" [disabled]="i === 3"
+                          [attr.aria-label]="'Mover ' + s.label + ' a la derecha'">
+                    <app-icon name="chevron-right" />
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="makeMain(i)">Usar como principal</button>
+                </div>
+              }
+              @if (imageError()?.slot === i) {
+                <p class="error-text" role="alert">{{ imageError()?.text }}</p>
+              }
+            </li>
+          }
+        </ul>
+        <p class="help">JPG, PNG, WebP o AVIF; también puedes arrastrar la imagen sobre el recuadro. Se ajusta a 1200 px y se convierte a WebP. Se recomiendan fotos cuadradas.</p>
+      </section>
+
+      <!-- Textos -->
+      <section class="block" aria-labelledby="pk-txt">
+        <h3 id="pk-txt">Textos</h3>
+        <div class="field">
+          <label for="pk-title">Título</label>
+          <input id="pk-title" formControlName="title" maxlength="100" placeholder="Packs de regalo" [attr.aria-invalid]="invalid('title')" />
+          @if (invalid('title')) { <p class="error-text">El título debe tener entre 3 y 100 caracteres.</p> }
+        </div>
+        <div class="field">
+          <label for="pk-desc">Descripción</label>
+          <textarea id="pk-desc" formControlName="description" rows="4" maxlength="1000" aria-describedby="pk-desc-help"></textarea>
+          <p class="help" id="pk-desc-help">Qué incluyen los packs, para qué ocasión son, etc. Máx. 1000 caracteres.</p>
+        </div>
+      </section>
+
+      <!-- Precio -->
+      <section class="block" aria-labelledby="pk-price">
+        <h3 id="pk-price">Precio (opcional)</h3>
+        <div class="two">
+          <div class="field">
+            <label for="pk-note">Nota junto al precio</label>
+            <input id="pk-note" formControlName="priceNote" maxlength="100" placeholder="por pack" />
+          </div>
+          <div class="field">
+            <label for="pk-amount">Precio (CLP)</label>
+            <input id="pk-amount" type="number" inputmode="numeric" min="0" step="1" formControlName="price"
+                   placeholder="19990" [attr.aria-invalid]="invalid('price')" />
+            @if (invalid('price')) { <p class="error-text">Número entero, sin puntos.</p> }
+          </div>
+        </div>
+        <p class="help">Déjalo vacío para no mostrar precio. El botón de la tarjeta lleva a la tienda filtrada en Packs.</p>
+      </section>
+
+      <!-- Visibilidad y guardar -->
+      <section class="block">
+        <label class="check"><input type="checkbox" formControlName="active" /> Visible en la página</label>
+        <p class="help">Si está oculta, no aparecen ni la sección ni el enlace "Packs" del menú.</p>
+      </section>
+
+      @if (error()) {
+        <p class="notice notice-error" role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadingSlot() !== null">
+          @if (saving()) { <span class="spinner" aria-hidden="true"></span> Guardando… } @else { <app-icon name="check" /> Guardar vitrina }
+        </button>
+        <span class="spacer"></span>
+        <span class="help">{{ secondaryCount() }} de 3 imágenes secundarias</span>
+      </div>
+    </form>
+  }
+}

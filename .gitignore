@@ -57,3 +57,6 @@ database/datos-cloudflare-*.sql
 
 # Registro local de avisos de pago
 hosting/api/registro-pagos.log*
+
+# Imágenes subidas desde la intranet en pruebas locales
+hosting/uploads/productos/

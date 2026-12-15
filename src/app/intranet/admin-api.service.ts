@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
+import type { PackShowcaseAdmin } from '../data/packs';
 
 /** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
 export class ApiError extends Error {
@@ -77,6 +78,16 @@ export class AdminApi {
 
   async getEnrollments(id: number): Promise<Enrollment[]> {
     return (await this.request<{ enrollments: Enrollment[] }>('GET', `/events/${id}/enrollments`)).enrollments;
+  }
+
+  // ------------------------------------------------------------ vitrina de Packs
+
+  getPacks(): Promise<PackShowcaseAdmin> {
+    return this.request<PackShowcaseAdmin>('GET', '/packs');
+  }
+
+  savePacks(data: PackShowcaseAdmin): Promise<PackShowcaseAdmin> {
+    return this.request<PackShowcaseAdmin>('PUT', '/packs', data);
   }
 
   // ------------------------------------------------------------ imágenes

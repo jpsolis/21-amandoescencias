@@ -103,6 +103,11 @@ if (!exists) {
   sql(readFileSync(join(root, 'database/2026-12-11_cursos.sql'), 'utf8'), DB_NAME);
   console.log('Migración de cursos aplicada a la base local.');
 }
+if (!sql(`SHOW TABLES LIKE 'vitrina_packs'`, DB_NAME).includes('vitrina_packs')) {
+  // Base local creada antes de la vitrina de Packs: aplicar su migración una vez.
+  sql(readFileSync(join(root, 'database/2026-12-15_vitrina_packs.sql'), 'utf8'), DB_NAME);
+  console.log('Migración de la vitrina de Packs aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {

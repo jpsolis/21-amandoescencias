@@ -92,6 +92,16 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - *Inscritos* muestra a quienes pagaron (y a quien está pagando en ese momento) con correo y teléfono.
 - Un curso con inscritos pagados no se puede eliminar (se oculta) ni bajar sus cupos bajo lo vendido.
 
+## Vitrina de Packs
+- **Actualizar la base de datos una sola vez** (si se creó antes del 15-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-15_vitrina_packs.sql`.
+  Crea la tabla `vitrina_packs`. No borra datos. Si aparece el error #1050, ya estaba aplicada.
+  Mientras no se aplique, la página funciona igual, pero sin la sección Packs.
+- Se administra en la intranet → *Administrador de imágenes* → pestaña **Packs**: imagen principal,
+  3 imágenes secundarias (carrusel), título, descripción, precio opcional con nota y visible/oculto.
+- En la página aparece después de *Ofertas*, con su enlace "Packs" en la barra y en el menú, solo si está
+  visible y tiene imagen principal. El botón lleva a la tienda filtrada en la categoría Packs.
+
 ## Actualizar la tienda más adelante
 1. `npm run build:hosting`
 2. Sube de nuevo el contenido de `deploy-hosting/` **sin borrar** la carpeta `uploads/productos` del hosting

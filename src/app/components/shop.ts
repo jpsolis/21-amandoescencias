@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
-import { CATEGORIES, type Category, type Product } from '../data/catalog';
+import { CATEGORIES, type Product } from '../data/catalog';
 import { CatalogService } from '../catalog/catalog.service';
 import { CartService, clp } from '../cart/cart.service';
 
@@ -59,7 +59,7 @@ export class Shop {
   protected readonly catalog = inject(CatalogService);
   protected readonly categories = CATEGORIES;
   protected readonly skeletons = [1, 2, 3, 4, 5, 6];
-  protected readonly filter = signal<Category | 'todos'>('todos');
+  protected readonly filter = this.catalog.shopFilter;
   protected readonly products = computed(() => {
     const f = this.filter();
     const all = this.catalog.products();

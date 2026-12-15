@@ -2,7 +2,7 @@
   <header class="head">
     <div>
       <h1 class="page-title">Administrador de imágenes</h1>
-      <p class="page-lead">Todos los productos de la tienda: imagen, título, descripción, formatos, precios y aromas.</p>
+      <p class="page-lead">Todos los productos de la tienda: imagen, título, descripción, formatos, precios y aromas; y las imágenes de la vitrina de Packs.</p>
     </div>
     @if (tab() === 'productos') {
       <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
@@ -19,6 +19,10 @@
     <button type="button" role="tab" id="tab-aromas" aria-controls="panel-aromas"
             [attr.aria-selected]="tab() === 'aromas'" (click)="tab.set('aromas')">
       Aromas <span class="count">{{ aromaCount() }}</span>
+    </button>
+    <button type="button" role="tab" id="tab-packs" aria-controls="panel-packs"
+            [attr.aria-selected]="tab() === 'packs'" (click)="tab.set('packs')">
+      Packs
     </button>
   </div>
 
@@ -87,9 +91,13 @@
             }
           </ul>
         </section>
-      } @else {
+      } @else if (tab() === 'aromas') {
         <section id="panel-aromas" role="tabpanel" aria-labelledby="tab-aromas">
           <app-aroma-editor [initial]="aromaGroups()" (saved)="onAromasSaved($event)" />
+        </section>
+      } @else {
+        <section id="panel-packs" role="tabpanel" aria-labelledby="tab-packs">
+          <app-packs-editor (saved)="onPacksSaved($event)" />
         </section>
       }
     }
