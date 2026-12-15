@@ -1,5 +1,5 @@
 # Solo index.php es accesible desde la web; la configuración y las librerías no.
-<FilesMatch "^(config\.php|config\.example\.php)$">
+<FilesMatch "^(config\.php|config\.example\.php|error_log)$|\.log(\.1)?$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

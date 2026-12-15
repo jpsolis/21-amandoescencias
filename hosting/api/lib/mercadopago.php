@@ -122,40 +122,122 @@ function mp_webhook(): Response
     $type = $query['type'] ?? ($body['type'] ?? '');
     $dataId = (string)($query['data.id'] ?? ($body['data']['id'] ?? ''));
     if ($type !== 'payment' || !preg_match('/^\d{1,20}$/', $dataId)) {
+        mp_webhook_log('ignorado (no es un aviso de pago)', $dataId);
         return json_out(null, 200);
     }
     $secret = (string)config_value('mp_webhook_secret', '');
-    if ($secret !== '' && !mp_verify_signature($secret, $dataId)) {
-        return json_out(['error' => 'Firma no válida.'], 401);
+    if ($secret !== '') {
+        $problem = mp_signature_problem($secret, $dataId);
+        if ($problem !== null) {
+            mp_webhook_log('RECHAZADO: ' . $problem . ' | ' . mp_signature_diagnosis($secret, $dataId, $body), $dataId);
+            return json_out(['error' => 'Firma no válida.'], 401);
+        }
     }
     if (!mp_configured()) {
+        mp_webhook_log('ignorado (Mercado Pago no está configurado)', $dataId);
         return json_out(null, 200);
     }
     $payment = mp_fetch_payment($dataId);
-    if ($payment && !empty($payment['external_reference'])) {
+    if (!$payment) {
+        mp_webhook_log('sin efecto: Mercado Pago no entregó el pago', $dataId);
+    } elseif (empty($payment['external_reference'])) {
+        mp_webhook_log('sin efecto: el pago no viene de la tienda (sin referencia)', $dataId);
+    } else {
         $order = get_order((string)$payment['external_reference']);
         if ($order) {
             mp_apply_payment($order, $payment);
+            mp_webhook_log('aplicado: pedido ' . format_order_number((int)$order['order_number'])
+                . ' estado de pago ' . (string)($payment['status'] ?? '?'), $dataId);
+        } else {
+            mp_webhook_log('sin efecto: no existe el pedido de la referencia', $dataId);
         }
     }
     return json_out(null, 200);
 }
 
-/** Firma x-signature de Mercado Pago: HMAC-SHA256 de "id:<data.id>;request-id:<x-request-id>;ts:<ts>;". */
-function mp_verify_signature(string $secret, string $dataId): bool
+/**
+ * Deja constancia en api/registro-pagos.log (y en el error_log de PHP) de cada aviso de Mercado Pago,
+ * para diagnosticar avisos rechazados. Nunca registra la clave secreta.
+ */
+function mp_webhook_log(string $result, string $dataId): void
 {
+    $query = substr((string)($_SERVER['QUERY_STRING'] ?? ''), 0, 200);
+    app_log('Mercado Pago webhook ' . $result . ' | data.id=' . ($dataId !== '' ? $dataId : '-')
+        . ' | query=' . ($query !== '' ? $query : '-')
+        . ' | x-request-id=' . (header_value('X-Request-Id') !== '' ? 'sí' : 'NO')
+        . ' | x-signature=' . (header_value('X-Signature') !== '' ? 'sí' : 'NO'));
+}
+
+/**
+ * Firma x-signature de Mercado Pago: HMAC-SHA256 de "id:<data.id>;request-id:<x-request-id>;ts:<ts>;".
+ * Devuelve null si es válida, o el motivo del rechazo.
+ */
+function mp_signature_problem(string $secret, string $dataId): ?string
+{
+    $header = header_value('X-Signature');
+    if ($header === '') {
+        return 'el aviso llegó sin firma (falta el encabezado x-signature)';
+    }
+    $parts = [];
+    foreach (explode(',', $header) as $p) {
+        $kv = explode('=', trim($p), 2);
+        if (count($kv) === 2) {
+            $parts[trim($kv[0])] = trim($kv[1]);
+        }
+    }
+    if (empty($parts['ts']) || empty($parts['v1'])) {
+        return 'la firma no tiene el formato esperado (ts/v1)';
+    }
+    if (trim($secret) !== $secret) {
+        return 'la clave mp_webhook_secret del config tiene espacios o saltos de línea al inicio o al final';
+    }
+    $manifest = 'id:' . strtolower($dataId) . ';request-id:' . header_value('X-Request-Id') . ';ts:' . $parts['ts'] . ';';
+    if (!hash_equals(hmac_hex($secret, $manifest), $parts['v1'])) {
+        return 'la firma no coincide (largo de la clave: ' . strlen($secret) . ')';
+    }
+    return null;
+}
+
+/**
+ * Diagnóstico de un rechazo de firma (solo para el registro):
+ *  - pista de la clave cargada: 4 primeros y 4 últimos caracteres (no basta para reconstruirla),
+ *    para compararla a simple vista con la del panel de Mercado Pago;
+ *  - si la firma calza con alguna variante del cálculo. Si ninguna calza, el problema es la clave
+ *    (no el código de la tienda).
+ */
+function mp_signature_diagnosis(string $secret, string $dataId, array $body): string
+{
+    $hint = strlen($secret) >= 12 ? substr($secret, 0, 4) . '…' . substr($secret, -4) : '(clave muy corta)';
     $parts = [];
     foreach (explode(',', header_value('X-Signature')) as $p) {
         $kv = explode('=', trim($p), 2);
         if (count($kv) === 2) {
-            $parts[$kv[0]] = $kv[1];
+            $parts[trim($kv[0])] = trim($kv[1]);
         }
     }
-    if (empty($parts['ts']) || empty($parts['v1'])) {
-        return false;
+    $ts = $parts['ts'] ?? '';
+    $v1 = $parts['v1'] ?? '';
+    $requestId = header_value('X-Request-Id');
+    $bodyId = (string)($body['data']['id'] ?? '');
+    $variants = [
+        'id del cuerpo del aviso' => 'id:' . strtolower($bodyId) . ';request-id:' . $requestId . ';ts:' . $ts . ';',
+        'sin request-id'          => 'id:' . strtolower($dataId) . ';ts:' . $ts . ';',
+        'sin id'                  => 'request-id:' . $requestId . ';ts:' . $ts . ';',
+        'solo ts'                 => 'ts:' . $ts . ';',
+    ];
+    $match = 'ninguna';
+    if ($ts !== '' && $v1 !== '') {
+        foreach ($variants as $name => $manifest) {
+            if (hash_equals(hmac_hex($secret, $manifest), $v1)) {
+                $match = $name;
+                break;
+            }
+        }
     }
-    $manifest = 'id:' . strtolower($dataId) . ';request-id:' . header_value('X-Request-Id') . ';ts:' . $parts['ts'] . ';';
-    return hash_equals(hmac_hex($secret, $manifest), $parts['v1']);
+    return 'clave: ' . $hint
+        . ' | variantes que calzan: ' . $match
+        . ' | ts=' . ($ts !== '' ? $ts : '-')
+        . ' | id del cuerpo=' . ($bodyId !== '' ? $bodyId : '-');
 }
 
 function mp_fetch_payment(string $paymentId): ?array
@@ -164,7 +246,7 @@ function mp_fetch_payment(string $paymentId): ?array
         'Authorization: Bearer ' . (string)config_value('mp_access_token'),
     ]);
     if ($status !== 200) {
-        error_log('Mercado Pago payment lookup error ' . $status);
+        app_log('Mercado Pago: error ' . $status . ' al consultar el pago ' . $paymentId);
         return null;
     }
     $data = json_decode($response, true);

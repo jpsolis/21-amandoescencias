@@ -54,3 +54,6 @@ hosting/api/config.php
 amandoesencias-config.php
 database/datos-cloudflare-*.sql
 /deploy-hosting.zip
+
+# Registro local de avisos de pago
+hosting/api/registro-pagos.log*

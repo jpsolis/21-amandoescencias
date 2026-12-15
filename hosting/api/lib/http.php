@@ -95,6 +95,28 @@ function config(): array
     return $config = [];
 }
 
+/**
+ * Registro propio de la tienda: api/registro-pagos.log (protegido por api/.htaccess: los *.log
+ * no se pueden abrir desde la web). Se ve en cPanel → Administrador de archivos.
+ * Al superar 1 MB se renombra a registro-pagos.log.1 y empieza uno nuevo.
+ * También se copia al error_log de PHP. Nunca escribir claves aquí.
+ */
+function app_log(string $message): void
+{
+    error_log($message);
+    $file = dirname(__DIR__) . '/registro-pagos.log';
+    try {
+        if (is_file($file) && filesize($file) > 1024 * 1024) {
+            @rename($file, $file . '.1');
+        }
+        $when = (new DateTime('now', new DateTimeZone('America/Santiago')))->format('Y-m-d H:i:s');
+        $line = '[' . $when . ' hora Chile] ' . str_replace(["\r", "\n"], ' ', $message) . PHP_EOL;
+        @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+    } catch (Throwable $e) {
+        // El registro nunca debe interrumpir un pago.
+    }
+}
+
 function config_value(string $key, $default = '')
 {
     $c = config();
