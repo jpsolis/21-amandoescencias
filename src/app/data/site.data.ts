@@ -21,7 +21,7 @@ export const BUSINESS = {
   whatsappNumber: '56942204126',
   whatsappDisplay: '+56 9 4220 4126',
   whatsappMessage: 'Hola, vi su página web y quisiera tener más información.',
-  email: 'amandoesencias@gmail.com',
+  email: 'contacto@amandoesencias.cl',
   instagramUrl: 'https://www.instagram.com/amando_esencias/',
   instagramHandle: '@amando_esencias',
   websiteUrl: 'https://amandoesencias.cl/',
