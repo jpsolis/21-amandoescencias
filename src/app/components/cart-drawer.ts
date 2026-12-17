@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
 import { Icon } from './icon';
 import { CartService, clp } from '../cart/cart.service';
 import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
+import { formatRut, isValidRut } from '../data/rut';
 import {
   PROVIDER_HINTS,
   fetchPaymentProviders,
@@ -15,6 +16,8 @@ import {
 } from '../cart/gateway';
 
 type View = 'cart' | 'checkout';
+
+const rutValidator = (c: AbstractControl<string>): ValidationErrors | null => (isValidRut(c.value) ? null : { rut: true });
 
 /** Panel lateral del carro + formulario de compra (el comprador elige Webpay o Mercado Pago). */
 @Component({
@@ -52,6 +55,7 @@ export class CartDrawer {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
     phone: ['', [Validators.required, Validators.pattern(/^[+\d\s()-]{8,20}$/)]],
     delivery: ['envio' as 'envio' | 'retiro', Validators.required],
+    rut: [''],
     region: [''],
     comuna: [''],
     address: [''],
@@ -70,7 +74,7 @@ export class CartDrawer {
       }
     });
 
-    // Región, comuna y dirección solo son obligatorias con envío a domicilio.
+    // RUT, región, comuna y dirección solo son obligatorias con envío a domicilio.
     this.form.controls.delivery.valueChanges.subscribe((d) => this.toggleAddress(d === 'envio'));
     this.toggleAddress(true);
 
@@ -108,6 +112,12 @@ export class CartDrawer {
     return c.invalid && (c.touched || this.submitted());
   }
 
+  /** Al salir del campo, deja el RUT con puntos y guion. */
+  protected onRutBlur(): void {
+    const { rut } = this.form.controls;
+    rut.setValue(formatRut(rut.value));
+  }
+
   protected async pay(): Promise<void> {
     this.submitted.set(true);
     this.submitError.set('');
@@ -143,10 +153,11 @@ export class CartDrawer {
   }
 
   private toggleAddress(required: boolean): void {
-    const { region, comuna, address } = this.form.controls;
+    const { rut, region, comuna, address } = this.form.controls;
+    rut.setValidators(required ? [Validators.required, rutValidator] : []);
     region.setValidators(required ? [Validators.required] : []);
     comuna.setValidators(required ? [Validators.required, Validators.minLength(2), Validators.maxLength(60)] : []);
     address.setValidators(required ? [Validators.required, Validators.minLength(5), Validators.maxLength(160)] : []);
-    [region, comuna, address].forEach((c) => c.updateValueAndValidity({ emitEvent: false }));
+    [rut, region, comuna, address].forEach((c) => c.updateValueAndValidity({ emitEvent: false }));
   }
 }

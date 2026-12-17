@@ -137,6 +137,14 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   componente (lista común de aromas; se pueden repetir). El servidor valida los aromas al pagar, y quedan
   en el título del ítem que se ve en Mercado Pago y en `orders.items_json` (cualquier pasarela).
 
+## RUT en los pedidos con envío
+- **Actualizar la base de datos una sola vez** (si se creó antes del 18-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-18_rut_pedidos.sql`.
+  Agrega la columna `rut` a `orders`. No borra datos. Si aparece el error #1060, ya estaba aplicada.
+  Mientras no se aplique, la tienda vende igual y el RUT queda al inicio de los comentarios (`notes`).
+- Con "Envío a domicilio", el formulario exige RUT (con dígito verificador válido), región, comuna y
+  dirección. Con "Retiro en Machalí" no se piden ni se guarda el RUT.
+
 ## Traslado a www.amandoesencias.cl
 Reemplaza el WordPress/WooCommerce de `amandoesencias.cl` por esta tienda. Hacerlo en un horario de poco tráfico
 (toma unos 30 minutos). Archivos: `deploy-hosting.zip` (para `public_html`) y `deploy-tienda.zip` (para

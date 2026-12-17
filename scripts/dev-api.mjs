@@ -123,6 +123,11 @@ if (!sql(`SHOW COLUMNS FROM vitrina_packs LIKE 'sort_order'`, DB_NAME).includes(
   console.log('Columna product_id agregada a vitrina_packs en la base local.');
 }
 
+if (!sql(`SHOW COLUMNS FROM orders LIKE 'rut'`, DB_NAME).includes('rut')) {
+  sql(readFileSync(join(root, 'database/2026-12-18_rut_pedidos.sql'), 'utf8'), DB_NAME);
+  console.log('Migración del RUT en pedidos aplicada a la base local.');
+}
+
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {
   writeFileSync(

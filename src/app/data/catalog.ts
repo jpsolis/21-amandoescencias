@@ -54,7 +54,7 @@ export interface Catalog {
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'hogar', label: 'Para el hogar' },
   { id: 'auto-viaje', label: 'Auto y viaje' },
-  { id: 'refil-esencias', label: 'Refil y esencias' },
+  { id: 'refil-esencias', label: 'Refill y esencias' },
   { id: 'packs', label: 'Packs' },
 ];
 

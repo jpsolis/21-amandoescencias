@@ -116,6 +116,7 @@ function shop_checkout(): Response
         'name'     => clean($c['name'] ?? null, 80),
         'email'    => mb_strtolower(clean($c['email'] ?? null, 120), 'UTF-8'),
         'phone'    => clean($c['phone'] ?? null, 20),
+        'rut'      => clean($c['rut'] ?? null, 20),
         'delivery' => ($c['delivery'] ?? '') === 'retiro' ? 'retiro' : 'envio',
         'region'   => clean($c['region'] ?? null, 60),
         'comuna'   => clean($c['comuna'] ?? null, 60),
@@ -125,6 +126,14 @@ function shop_checkout(): Response
     $invalid = validate_customer($customer);
     if ($invalid !== null) {
         return json_out(['error' => $invalid], 400);
+    }
+    // El RUT solo se pide (y se guarda) para envío a domicilio.
+    $rut = $customer['delivery'] === 'envio' ? normalize_rut($customer['rut']) : null;
+    $notes = $customer['notes'];
+    $hasRut = has_rut_column();
+    if ($rut !== null && !$hasRut) {
+        // Falta la migración 2026-12-18_rut_pedidos.sql: se conserva en los comentarios del pedido.
+        $notes = mb_substr(trim('RUT: ' . $rut . '. ' . $notes), 0, 500, 'UTF-8');
     }
 
     // 3. Guardar el pedido como pendiente (order_number se asigna solo: AUTO_INCREMENT).
@@ -136,9 +145,12 @@ function shop_checkout(): Response
          VALUES (?, ?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )->execute([
         $orderId, $now, $now, $customer['name'], $customer['email'], $customer['phone'], $customer['delivery'],
-        $customer['region'] ?: null, $customer['comuna'] ?: null, $customer['address'] ?: null, $customer['notes'] ?: null,
+        $customer['region'] ?: null, $customer['comuna'] ?: null, $customer['address'] ?: null, $notes ?: null,
         json_encode($lines, JSON_UNESCAPED_UNICODE), $total, $provider,
     ]);
+    if ($rut !== null && $hasRut) {
+        db()->prepare('UPDATE orders SET rut = ? WHERE id = ?')->execute([$rut, $orderId]);
+    }
     $order = get_order($orderId);
 
     // 4. Crear el pago en la pasarela elegida.
@@ -159,6 +171,9 @@ function validate_customer(array $c): ?string
         return 'Ingresa un teléfono válido.';
     }
     if ($c['delivery'] === 'envio') {
+        if (normalize_rut($c['rut']) === null) {
+            return 'Ingresa un RUT válido, ej: 12.345.678-5.';
+        }
         if (!in_array($c['region'], REGIONS, true)) {
             return 'Elige tu región.';
         }
@@ -170,6 +185,30 @@ function validate_customer(array $c): ?string
         }
     }
     return null;
+}
+
+/** RUT como "12345678-5" (sin puntos); null si el formato o el dígito verificador no son válidos. */
+function normalize_rut(string $value): ?string
+{
+    $raw = strtoupper((string)preg_replace('/[.\s\-–]/u', '', $value));
+    if (!preg_match('/^0*([1-9]\d{6,7})([\dK])$/D', $raw, $m)) {
+        return null;
+    }
+    $sum = 0;
+    $factor = 2;
+    foreach (array_reverse(str_split($m[1])) as $digit) {
+        $sum += (int)$digit * $factor;
+        $factor = $factor === 7 ? 2 : $factor + 1;
+    }
+    $r = 11 - ($sum % 11);
+    $expected = $r === 11 ? '0' : ($r === 10 ? 'K' : (string)$r);
+    return $expected === $m[2] ? $m[1] . '-' . $m[2] : null;
+}
+
+/** ¿Ya se aplicó la migración 2026-12-18_rut_pedidos.sql? */
+function has_rut_column(): bool
+{
+    return (bool)db()->query("SHOW COLUMNS FROM orders LIKE 'rut'")->fetch();
 }
 
 function shop_order_status(string $id): Response
