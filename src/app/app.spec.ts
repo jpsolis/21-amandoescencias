@@ -42,6 +42,6 @@ describe('HomePage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-product-card').length).toBe(CATALOG_FIXTURE.products.length);
     const menuLinks = Array.from(el.querySelectorAll<HTMLAnchorElement>('app-site-menu a')).map((a) => a.getAttribute('href'));
-    expect(menuLinks.slice(0, 2)).toEqual(['/intranet', '/intranet/imagenes']);
+    expect(menuLinks.slice(0, 5)).toEqual(['/intranet', '/intranet/pedidos', '/intranet/imagenes', '/intranet/cursos', '/intranet/manual']);
   });
 });

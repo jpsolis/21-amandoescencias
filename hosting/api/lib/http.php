@@ -18,6 +18,9 @@ final class Response
     /** @var string|null redirección (303) en vez de JSON */
     public $location = null;
 
+    /** @var string|null ruta de un PDF que se muestra en pantalla, en vez de JSON */
+    public $pdf = null;
+
     public function __construct($data, int $status = 200, array $headers = [])
     {
         $this->data = $data;
@@ -31,6 +34,14 @@ final class Response
             http_response_code(303);
             header('Location: ' . $this->location);
             header('Cache-Control: no-store');
+            return;
+        }
+        if ($this->pdf !== null) {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline');
+            header('Cache-Control: no-store');
+            header('X-Content-Type-Options: nosniff');
+            readfile($this->pdf);
             return;
         }
         http_response_code($this->status);

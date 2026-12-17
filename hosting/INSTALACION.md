@@ -161,6 +161,12 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - Cada envío queda en `api/registro-pagos.log`: "Correo de compra enviado" (aceptado por el servidor de correo)
   o "NO ENVIADO". Los avisos que fallan no se reintentan; el pedido igual aparece en la intranet.
 
+## Manual de usuario en la intranet
+Intranet → **Manual** muestra `docs/Manual de usuario - Amando Esencias.pdf` en un visor propio (PDF.js), solo con
+sesión iniciada. `npm run build:hosting` lo copia a `api/lib/manual.pdf`. Para actualizarlo, reemplaza el PDF de
+`docs/` y genera el entregable, o sube el PDF nuevo con el nombre `manual.pdf` a `public_html/api/lib/`. El índice
+del visor sale de los títulos del PDF: al exportar desde Word, marca *Opciones → Crear marcadores usando títulos*.
+
 ## Traslado a www.amandoesencias.cl
 Reemplaza el WordPress/WooCommerce de `amandoesencias.cl` por esta tienda. Hacerlo en un horario de poco tráfico
 (toma unos 30 minutos). Archivos: `deploy-hosting.zip` (para `public_html`) y `deploy-tienda.zip` (para

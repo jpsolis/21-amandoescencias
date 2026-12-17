@@ -10,10 +10,27 @@
  *   DELETE /api/admin/images?url=/uploads/productos/...   borra una imagen no usada
  *   /api/admin/events...                    cursos e inscritos (ver events.php)
  *   GET /api/admin/orders · PUT /api/admin/orders/{id}/despacho   pedidos (ver orders.php)
+ *   GET    /api/admin/manual               PDF del manual de usuario
  *   GET|POST /api/admin/packs · PUT /api/admin/packs/orden · PUT|DELETE /api/admin/packs/{id}   packs (ver packs.php)
  */
 
 declare(strict_types=1);
+
+/**
+ * Manual de usuario. scripts/build-hosting.mjs lo copia a api/lib/manual.pdf, carpeta que no se puede
+ * abrir desde la web: solo se entrega con sesión. En desarrollo se usa el original de docs/.
+ */
+function admin_manual(): Response
+{
+    foreach ([__DIR__ . '/manual.pdf', dirname(__DIR__, 3) . '/docs/Manual de usuario - Amando Esencias.pdf'] as $file) {
+        if (is_file($file)) {
+            $r = new Response(null);
+            $r->pdf = $file;
+            return $r;
+        }
+    }
+    return json_out(['error' => 'El manual no está disponible. Avisa a soporte.'], 404);
+}
 
 function handle_admin(string $path, string $method): Response
 {
@@ -32,6 +49,10 @@ function handle_admin(string $path, string $method): Response
 
     if ($sub === '/packs' || strpos($sub, '/packs/') === 0) {
         return admin_packs($sub, $method) ?? json_out(['error' => 'Ruta no encontrada.'], 404);
+    }
+
+    if ($sub === '/manual' && $method === 'GET') {
+        return admin_manual();
     }
 
     if ($sub === '/catalog' && $method === 'GET') {

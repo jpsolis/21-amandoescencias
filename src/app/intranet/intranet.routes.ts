@@ -25,6 +25,13 @@ export const INTRANET_ROUTES: Routes = [
     children: [
       { path: 'login', component: LoginPage, title: 'Ingresar | Intranet Amando Esencias' },
       {
+        // A pantalla completa, sin la barra de la intranet. PDF.js se descarga solo al abrirlo.
+        path: 'manual',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./manual/manual-viewer').then((m) => m.ManualViewer),
+        title: 'Manual de usuario | Intranet Amando Esencias',
+      },
+      {
         path: '',
         component: IntranetShell,
         canActivate: [adminGuard],

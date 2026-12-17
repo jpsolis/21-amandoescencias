@@ -112,6 +112,13 @@ export class AdminApi {
     return (await this.request<{ packs: PackShowcaseAdmin[] }>('PUT', '/packs/orden', { ids })).packs;
   }
 
+  // ------------------------------------------------------------ manual de usuario
+
+  /** PDF del manual (solo con sesión). */
+  async getManual(): Promise<ArrayBuffer> {
+    return (await this.send('GET', '/manual')).arrayBuffer();
+  }
+
   // ------------------------------------------------------------ imágenes
 
   async uploadImage(file: Blob): Promise<string> {
@@ -129,6 +136,16 @@ export class AdminApi {
     body?: unknown,
     opts: { redirectOn401?: boolean } = {},
   ): Promise<T> {
+    return (await (await this.send(method, path, body, opts)).json().catch(() => ({}))) as T;
+  }
+
+  /** Envía la petición; si el servidor responde con error, lanza ApiError con su mensaje. */
+  private async send(
+    method: string,
+    path: string,
+    body?: unknown,
+    opts: { redirectOn401?: boolean } = {},
+  ): Promise<Response> {
     const isBlob = body instanceof Blob;
     let res: Response;
     try {
@@ -144,14 +161,14 @@ export class AdminApi {
     } catch {
       throw new ApiError('Sin conexión. Revisa tu internet e intenta nuevamente.', 0);
     }
-    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
     if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.status === 401 && opts.redirectOn401 !== false) {
         this.user.set(null);
         void this.router.navigate(['/intranet/login'], { queryParams: { next: this.router.url } });
       }
       throw new ApiError(data.error ?? 'Ocurrió un error inesperado.', res.status);
     }
-    return data;
+    return res;
   }
 }

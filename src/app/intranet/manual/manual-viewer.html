@@ -1,0 +1,60 @@
+<header class="bar">
+  <a routerLink="/intranet" class="btn btn-ghost btn-sm back"><app-icon name="chevron-left" /> <span>Volver</span></a>
+  <h1>Manual de usuario</h1>
+  @if (status() === 'ready') {
+    <div class="tools">
+      @if (index().length) {
+        <button type="button" class="tool index-btn" [attr.aria-expanded]="indexOpen()" (click)="indexOpen.set(!indexOpen())">
+          <app-icon name="menu" /> Índice
+        </button>
+      }
+      <div class="group" role="group" aria-label="Página">
+        <button type="button" class="tool prev" aria-label="Página anterior" [disabled]="page() === 1" (click)="goTo(page() - 1)"><app-icon name="chevron-up" /></button>
+        <span class="num pages">{{ page() }} de {{ sheets().length }}</span>
+        <button type="button" class="tool next" aria-label="Página siguiente" [disabled]="page() === sheets().length" (click)="goTo(page() + 1)"><app-icon name="chevron-down" /></button>
+      </div>
+      <div class="group" role="group" aria-label="Tamaño">
+        <button type="button" class="tool smaller" aria-label="Reducir" [disabled]="zoom() === minZoom" (click)="changeZoom(-1)"><app-icon name="minus" /></button>
+        <span class="num zoom" role="status">{{ zoom() * 100 }}%</span>
+        <button type="button" class="tool bigger" aria-label="Ampliar" [disabled]="zoom() === maxZoom" (click)="changeZoom(1)"><app-icon name="plus" /></button>
+      </div>
+    </div>
+  }
+</header>
+
+<div class="body">
+  @if (indexOpen() && index().length) {
+    <nav aria-label="Índice del manual">
+      <ul>
+        @for (item of index(); track $index) {
+          <li>
+            <button type="button" [class.sub]="item.level > 0" (click)="openItem(item)">
+              {{ item.title }} <span class="p" aria-hidden="true">{{ item.page }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+  <main #scroller class="scroller" tabindex="0" aria-label="Páginas del manual" (scroll)="onScroll()">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Abriendo el manual…</p>
+      }
+      @case ('error') {
+        <div class="state" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="load()">Reintentar</button>
+        </div>
+      }
+      @case ('ready') {
+        @for (s of sheets(); track s.n) {
+          <section class="sheet" [attr.data-page]="s.n" [attr.aria-label]="'Página ' + s.n" [style.width.px]="width()" [style.aspect-ratio]="s.ratio">
+            <div class="paper" aria-hidden="true"></div>
+            <p class="visually-hidden">{{ s.text }}</p>
+          </section>
+        }
+      }
+    }
+  </main>
+</div>

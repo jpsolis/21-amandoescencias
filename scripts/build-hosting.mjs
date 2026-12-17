@@ -45,6 +45,9 @@ cpSync(hosting, out, {
   },
 });
 
+// Manual de usuario: se ve desde la intranet (api/lib no es accesible desde la web)
+cpSync(join(root, 'docs', 'Manual de usuario - Amando Esencias.pdf'), join(out, 'api', 'lib', 'manual.pdf'));
+
 // 3. Carpeta de imágenes subidas
 mkdirSync(join(out, 'uploads', 'productos'), { recursive: true });
 

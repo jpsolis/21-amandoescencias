@@ -44,6 +44,16 @@ import { AdminApi } from './admin-api.service';
             <app-icon name="arrow-right" />
           </a>
         </li>
+        <li>
+          <a routerLink="/intranet/manual" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="book" /></span>
+            <span>
+              <strong>Manual de usuario</strong>
+              <span class="desc">Instrucciones paso a paso para usar la intranet.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
       </ul>
     </div>
   `,

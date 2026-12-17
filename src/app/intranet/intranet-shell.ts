@@ -29,6 +29,9 @@ import { AdminApi } from './admin-api.service';
         <a routerLink="/intranet/cursos" routerLinkActive="active">
           <app-icon name="calendar" /> <span>Mantenedor de Cursos</span>
         </a>
+        <a routerLink="/intranet/manual">
+          <app-icon name="book" /> <span>Manual</span>
+        </a>
       </nav>
       <div class="user">
         <a routerLink="/" class="btn btn-ghost btn-sm">Ver sitio</a>
@@ -58,7 +61,7 @@ import { AdminApi } from './admin-api.service';
     nav a:hover { background: var(--green-100); }
     nav a.active { background: var(--green-100); color: var(--color-primary); font-weight: 600; }
     .user { display: flex; gap: var(--space-2); margin-left: auto; }
-    @media (max-width: 1240px) {
+    @media (max-width: 1340px) {
       nav { order: 3; flex-basis: 100%; }
       nav a span { font-size: 0.875rem; }
     }
