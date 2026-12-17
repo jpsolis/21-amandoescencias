@@ -188,6 +188,9 @@ function tbk_apply_result(array $order, array $r): void
         tbk_sql_date($r['transaction_date'] ?? null), // fecha de la transacción (comprobante)
         $order['id'],
     ]);
+    if ($status === 'approved') {
+        notify_order_paid($order['id']);
+    }
 }
 
 /** Fecha ISO de Transbank (ej. 2026-12-08T20:30:12.345Z) -> DATETIME UTC; si no viene, la hora actual. */

@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
+import type { OrderList, OrderTab, ShopOrder } from '../data/orders';
 import type { PackListAdmin, PackShowcaseAdmin } from '../data/packs';
 
 /** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
@@ -78,6 +79,16 @@ export class AdminApi {
 
   async getEnrollments(id: number): Promise<Enrollment[]> {
     return (await this.request<{ enrollments: Enrollment[] }>('GET', `/events/${id}/enrollments`)).enrollments;
+  }
+
+  // ------------------------------------------------------------ pedidos
+
+  getOrders(tab: OrderTab, query: string, offset: number): Promise<OrderList> {
+    return this.request<OrderList>('GET', `/orders?${new URLSearchParams({ tab, q: query, offset: String(offset) })}`);
+  }
+
+  setDispatched(id: string, dispatched: boolean): Promise<ShopOrder> {
+    return this.request<ShopOrder>('PUT', `/orders/${id}/despacho`, { dispatched });
   }
 
   // ------------------------------------------------------------ packs (sección Packs)

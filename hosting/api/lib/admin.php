@@ -9,6 +9,7 @@
  *   POST   /api/admin/images               sube imagen (cuerpo binario, Content-Type image/*)
  *   DELETE /api/admin/images?url=/uploads/productos/...   borra una imagen no usada
  *   /api/admin/events...                    cursos e inscritos (ver events.php)
+ *   GET /api/admin/orders · PUT /api/admin/orders/{id}/despacho   pedidos (ver orders.php)
  *   GET|POST /api/admin/packs · PUT /api/admin/packs/orden · PUT|DELETE /api/admin/packs/{id}   packs (ver packs.php)
  */
 
@@ -23,6 +24,10 @@ function handle_admin(string $path, string $method): Response
         if ($res !== null) {
             return $res;
         }
+    }
+
+    if (starts_with($sub, '/orders')) {
+        return admin_orders($sub, $method) ?? json_out(['error' => 'Ruta no encontrada.'], 404);
     }
 
     if ($sub === '/packs' || strpos($sub, '/packs/') === 0) {

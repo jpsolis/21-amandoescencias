@@ -32,6 +32,10 @@ return [
     //   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     'session_secret' => '',
 
+    // Correo del negocio que recibe un aviso por cada compra pagada ('' = no enviar).
+    // Debe ser una casilla del mismo dominio de la tienda (también se usa como remitente).
+    'order_notify_email' => 'contacto@amandoesencias.cl',
+
     // Pasarelas que se ofrecen al comprador, en orden (la primera queda preseleccionada).
     // Solo aparecen las que tienen sus credenciales completas más abajo.
     'payment_providers' => ['transbank', 'mercadopago'],

@@ -1,0 +1,138 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1 class="page-title">Pedidos</h1>
+      <p class="page-lead">Compras de la tienda con los datos para despachar. Las inscripciones a cursos están en Mantenedor de Cursos.</p>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm refresh" (click)="load()" [disabled]="status() === 'loading'">Actualizar</button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Pedidos">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" [id]="'tab-' + t.id" aria-controls="panel-pedidos"
+              [attr.aria-selected]="tab().id === t.id" (click)="select(t)">
+        {{ t.label }}
+        @if (counts(); as c) { <span class="count">{{ c[t.id] }}</span> }
+      </button>
+    }
+  </div>
+
+  <div class="live" aria-live="polite">
+    @if (notice(); as n) { <p class="notice" [class]="n.ok ? 'notice-ok' : 'notice-error'">{{ n.text }}</p> }
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <app-icon name="search" />
+      <input type="search" #q [value]="query()" (input)="search(q.value)" maxlength="80"
+             aria-label="Buscar pedidos" placeholder="Buscar por n.º de pedido, nombre, RUT, correo o teléfono" />
+    </div>
+  </div>
+
+  <section id="panel-pedidos" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab().id">
+    <p class="tab-help">{{ tab().help }}</p>
+    @if (!canDispatch()) {
+      <p class="notice notice-error">Falta actualizar la base de datos para poder marcar los despachos. Avisa a soporte.</p>
+    }
+
+    @switch (status()) {
+      @case ('loading') {
+        <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando pedidos…</p>
+      }
+      @case ('error') {
+        <div class="state" role="alert">
+          <p class="notice notice-error">{{ error() }}</p>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+        </div>
+      }
+      @default {
+        <ul class="orders">
+          @for (o of orders(); track o.id) {
+            <li class="panel-card order">
+              <header class="order-head">
+                <div>
+                  <h2>{{ o.number }}</h2>
+                  <p class="muted">{{ o.paidAt ? 'Pagado el ' + date(o.paidAt) : 'Creado el ' + date(o.createdAt) }}</p>
+                </div>
+                <div class="badges">
+                  <span class="tag" [class.tag-warn]="o.status === 'amount_mismatch'"
+                        [class.tag-muted]="o.status !== 'approved' && o.status !== 'amount_mismatch'">{{ statusLabel[o.status] }}</span>
+                  <span class="tag tag-warn">{{ o.delivery === 'envio' ? 'Envío a domicilio' : 'Retiro en Machalí' }}</span>
+                </div>
+              </header>
+
+              <div class="cols">
+                <section class="customer">
+                  <h3>Cliente</h3>
+                  <p><strong>{{ o.name }}</strong></p>
+                  @if (o.rut) { <p>RUT {{ rut(o.rut) }}</p> }
+                  <p><a [href]="'tel:' + o.phone">{{ o.phone }}</a></p>
+                  <p><a [href]="'mailto:' + o.email">{{ o.email }}</a></p>
+                </section>
+                <section class="address">
+                  <h3>{{ o.delivery === 'envio' ? 'Dirección de envío' : 'Entrega' }}</h3>
+                  @if (o.delivery === 'envio') {
+                    <p><strong>{{ o.address }}</strong></p>
+                    <p>{{ o.comuna }}, {{ o.region }}</p>
+                  } @else {
+                    <p>El cliente retira en Machalí. Coordina día y hora.</p>
+                  }
+                  @if (o.notes) {
+                    <h3>Comentario</h3>
+                    <p class="notes">{{ o.notes }}</p>
+                  }
+                </section>
+                <section class="items">
+                  <h3>Productos</h3>
+                  <ul>
+                    @for (item of o.items; track $index) {
+                      <li>
+                        <span><strong>{{ item.qty }} ×</strong> {{ item.title }}
+                          @for (aroma of item.aromas; track $index) { <span class="aroma">{{ aroma }}</span> }
+                        </span>
+                        <span class="num">{{ fmt(item.subtotal) }}</span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="total">
+                    <span>Total{{ o.delivery === 'envio' ? ' (envío por pagar)' : '' }}</span>
+                    <strong class="num">{{ fmt(o.total) }}</strong>
+                  </p>
+                  @if (o.provider) {
+                    <p class="muted">{{ o.provider }}{{ o.paymentId ? ' · Código de pago ' + o.paymentId : '' }}</p>
+                  }
+                </section>
+              </div>
+
+              <footer class="actions">
+                @if (o.status === 'approved') {
+                  @if (o.dispatchedAt) {
+                    <p class="muted">{{ o.delivery === 'retiro' ? 'Entregado' : 'Despachado' }} el {{ date(o.dispatchedAt) }}</p>
+                    <button type="button" class="btn btn-ghost btn-sm undo" [disabled]="saving() !== null" (click)="setDispatched(o, false)">
+                      Volver a "Por despachar"
+                    </button>
+                  } @else {
+                    <button type="button" class="btn btn-primary btn-sm mark" [disabled]="saving() !== null || !canDispatch()" (click)="setDispatched(o, true)">
+                      <app-icon name="check" /> {{ o.delivery === 'retiro' ? 'Marcar como entregado' : 'Marcar como despachado' }}
+                    </button>
+                  }
+                  <button type="button" class="btn btn-ghost btn-sm copy" (click)="copy(o)">Copiar datos</button>
+                }
+                @if (whatsapp(o); as link) {
+                  <a class="btn btn-ghost btn-sm wa" [href]="link" target="_blank" rel="noopener"><app-icon name="whatsapp" /> WhatsApp</a>
+                }
+              </footer>
+            </li>
+          } @empty {
+            <li class="empty">{{ query().trim() ? 'Ningún pedido de esta lista coincide con la búsqueda.' : tab().empty }}</li>
+          }
+        </ul>
+        @if (orders().length < (counts()?.[tab().id] ?? 0)) {
+          <p class="more">
+            <button type="button" class="btn btn-ghost" [disabled]="loadingMore()" (click)="more()">{{ loadingMore() ? 'Cargando…' : 'Ver más pedidos' }}</button>
+          </p>
+        }
+      }
+    }
+  </section>
+</div>

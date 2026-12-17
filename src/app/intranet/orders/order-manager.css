@@ -1,0 +1,140 @@
+.tabs {
+  flex-wrap: wrap;
+}
+
+.toolbar {
+  margin-bottom: var(--space-3);
+}
+
+.tab-help {
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.orders {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.order-head h2 {
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.muted {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.cols h3 {
+  margin-bottom: var(--space-1);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.cols p + h3 {
+  margin-top: var(--space-3);
+}
+
+.cols a {
+  color: var(--color-primary);
+}
+
+.notes {
+  white-space: pre-line;
+}
+
+.items ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li,
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.aroma {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.num {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.more {
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .order {
+    padding: var(--space-4);
+  }
+
+  .cols {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}

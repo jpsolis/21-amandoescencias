@@ -299,4 +299,7 @@ function mp_apply_payment(array $order, array $payment): void
         $status === 'approved' ? tbk_sql_date($payment['date_approved'] ?? null) : now_sql(),
         $order['id'],
     ]);
+    if ($status === 'approved') {
+        notify_order_paid($order['id']);
+    }
 }

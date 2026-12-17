@@ -11,9 +11,19 @@ import { AdminApi } from './admin-api.service';
   template: `
     <div class="page">
       <h1 class="page-title">Hola, {{ api.user() }}</h1>
-      <p class="page-lead">Desde aquí administras el contenido de la tienda de Amando Esencias.</p>
+      <p class="page-lead">Desde aquí administras los pedidos y el contenido de la tienda de Amando Esencias.</p>
 
       <ul class="tools">
+        <li>
+          <a routerLink="/intranet/pedidos" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="truck" /></span>
+            <span>
+              <strong>Pedidos</strong>
+              <span class="desc">Compras pagadas: datos del cliente, dirección, productos y despacho.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
         <li>
           <a routerLink="/intranet/imagenes" class="panel-card tool">
             <span class="ico" aria-hidden="true"><app-icon name="image" /></span>

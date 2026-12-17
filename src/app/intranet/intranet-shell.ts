@@ -20,6 +20,9 @@ import { AdminApi } from './admin-api.service';
         <a routerLink="/intranet" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
           <app-icon name="home" /> <span>Inicio</span>
         </a>
+        <a routerLink="/intranet/pedidos" routerLinkActive="active">
+          <app-icon name="truck" /> <span>Pedidos</span>
+        </a>
         <a routerLink="/intranet/imagenes" routerLinkActive="active">
           <app-icon name="image" /> <span>Administrador de imágenes</span>
         </a>
@@ -46,7 +49,7 @@ import { AdminApi } from './admin-api.service';
     .brand { display: inline-flex; align-items: center; gap: var(--space-3); text-decoration: none; color: var(--green-900); }
     .brand img { width: auto; height: 40px; }
     .brand span { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; }
-    nav { display: flex; gap: var(--space-1); flex: 1; }
+    nav { display: flex; flex-wrap: wrap; gap: var(--space-1); flex: 1; }
     nav a {
       display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3);
       border-radius: 999px; color: var(--color-text); text-decoration: none; font-size: 0.9375rem; font-weight: 500;
@@ -55,7 +58,7 @@ import { AdminApi } from './admin-api.service';
     nav a:hover { background: var(--green-100); }
     nav a.active { background: var(--green-100); color: var(--color-primary); font-weight: 600; }
     .user { display: flex; gap: var(--space-2); margin-left: auto; }
-    @media (max-width: 760px) {
+    @media (max-width: 1240px) {
       nav { order: 3; flex-basis: 100%; }
       nav a span { font-size: 0.875rem; }
     }

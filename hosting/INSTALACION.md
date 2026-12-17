@@ -145,6 +145,22 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - Con "Envío a domicilio", el formulario exige RUT (con dígito verificador válido), región, comuna y
   dirección. Con "Retiro en Machalí" no se piden ni se guarda el RUT.
 
+## Pedidos y correo de aviso
+- **Actualizar la base de datos una sola vez** (si se creó antes del 19-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-19_despacho_pedidos.sql`.
+  Agrega `dispatched_at` y `notified_at` a `orders`. No borra datos. Si aparece el error #1060, ya estaba
+  aplicada. Mientras no se aplique, los pedidos se ven y el correo se envía, pero no se puede marcar el despacho.
+- Intranet → **Pedidos**: *Por despachar* (pagados), *Despachados* y *Sin pago confirmado*. Muestra los datos
+  del cliente, la dirección, los productos con sus aromas y el código de pago. Solo un pedido pagado se puede
+  marcar como despachado (o entregado, si es retiro), y se puede deshacer. Las inscripciones a cursos no
+  aparecen aquí: están en *Mantenedor de Cursos* → *Inscritos*.
+- **Correo**: por cada compra o inscripción pagada se envía un aviso a `contacto@amandoesencias.cl`. Para usar
+  otra casilla, agregar `'order_notify_email' => 'casilla@amandoesencias.cl',` al archivo de configuración
+  (`''` = no enviar). Debe ser una casilla del mismo dominio, porque también se usa como remitente.
+  *Responder* le escribe al comprador. Se envía después de confirmar el pago: si falla, la venta no se afecta.
+- Cada envío queda en `api/registro-pagos.log`: "Correo de compra enviado" (aceptado por el servidor de correo)
+  o "NO ENVIADO". Los avisos que fallan no se reintentan; el pedido igual aparece en la intranet.
+
 ## Traslado a www.amandoesencias.cl
 Reemplaza el WordPress/WooCommerce de `amandoesencias.cl` por esta tienda. Hacerlo en un horario de poco tráfico
 (toma unos 30 minutos). Archivos: `deploy-hosting.zip` (para `public_html`) y `deploy-tienda.zip` (para

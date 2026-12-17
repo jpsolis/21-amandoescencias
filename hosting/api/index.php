@@ -23,6 +23,7 @@ require __DIR__ . '/lib/transbank.php';
 require __DIR__ . '/lib/mercadopago.php';
 require __DIR__ . '/lib/events.php';
 require __DIR__ . '/lib/packs.php';
+require __DIR__ . '/lib/orders.php';
 
 ini_set('display_errors', '0');
 mb_internal_encoding('UTF-8');

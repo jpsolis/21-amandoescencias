@@ -96,6 +96,8 @@ CREATE TABLE `orders` (
   `card_last4`       VARCHAR(4)   NULL DEFAULT NULL COMMENT 'Últimos 4 dígitos de la tarjeta',
   `payment_type_code` VARCHAR(4)  NULL DEFAULT NULL COMMENT 'VD débito, VN crédito, VC/SI/S2/NC cuotas, VP prepago',
   `installments_number` TINYINT UNSIGNED NULL DEFAULT NULL COMMENT 'Cantidad de cuotas',
+  `dispatched_at`    DATETIME     NULL DEFAULT NULL COMMENT 'Despachado o entregado (UTC); NULL = por despachar',
+  `notified_at`      DATETIME     NULL DEFAULT NULL COMMENT 'Correo de aviso al negocio enviado (UTC)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_orders_number` (`order_number`),
   KEY `idx_orders_tbk_token` (`tbk_token`),

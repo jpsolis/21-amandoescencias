@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Icon } from './icon';
 import { PacksService } from '../catalog/packs.service';
 
-/** Menú sandwich: Intranet → Administrador de imágenes y Mantenedor de Cursos, y las secciones de la página. */
+/** Menú sandwich: Intranet → Pedidos, Administrador de imágenes y Mantenedor de Cursos, y las secciones de la página. */
 @Component({
   selector: 'app-site-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +28,11 @@ import { PacksService } from '../catalog/packs.service';
             <li>
               <a class="item item-main" routerLink="/intranet" (click)="hide()">
                 <app-icon name="lock" /> Intranet
+              </a>
+            </li>
+            <li>
+              <a class="item item-sub" routerLink="/intranet/pedidos" (click)="hide()">
+                <app-icon name="truck" /> Pedidos
               </a>
             </li>
             <li>

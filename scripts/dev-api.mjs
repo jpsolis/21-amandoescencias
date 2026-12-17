@@ -127,6 +127,10 @@ if (!sql(`SHOW COLUMNS FROM orders LIKE 'rut'`, DB_NAME).includes('rut')) {
   sql(readFileSync(join(root, 'database/2026-12-18_rut_pedidos.sql'), 'utf8'), DB_NAME);
   console.log('Migración del RUT en pedidos aplicada a la base local.');
 }
+if (!sql(`SHOW COLUMNS FROM orders LIKE 'dispatched_at'`, DB_NAME).includes('dispatched_at')) {
+  sql(readFileSync(join(root, 'database/2026-12-19_despacho_pedidos.sql'), 'utf8'), DB_NAME);
+  console.log('Migración del despacho de pedidos aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {
@@ -154,6 +158,7 @@ return [
 const php = spawn(PHP, ['-S', `127.0.0.1:${API_PORT}`, '-t', 'hosting', 'hosting/dev-router.php'], {
   cwd: root,
   stdio: ['ignore', 'ignore', 'inherit'],
+  env: { ...process.env, AMANDO_NO_MAIL: '1' }, // en desarrollo no se envían correos al negocio
 });
 children.push(php);
 
