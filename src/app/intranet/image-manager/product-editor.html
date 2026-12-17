@@ -117,10 +117,10 @@
             Productos del pack que llevan aroma. Al agregar el pack al carro, el cliente elige un aroma para cada uno
             (ej: "Home spray 250 ml" tres veces para un trío). Sin componentes, el pack se agrega sin elegir aromas.
           </p>
-          <ol formArrayName="aromaSlots" class="slots">
+          <ol formArrayName="aromaSlots" class="aroma-slots">
             @for (c of aromaSlots.controls; track c; let i = $index) {
-              <li class="slot">
-                <span class="slot-num" aria-hidden="true">{{ i + 1 }}</span>
+              <li class="aroma-slot">
+                <span class="aroma-slot-num" aria-hidden="true">{{ i + 1 }}</span>
                 <label class="visually-hidden" [for]="'slot-' + i">Componente {{ i + 1 }}</label>
                 <input [id]="'slot-' + i" [formControlName]="i" maxlength="40" placeholder="Home spray 250 ml" />
                 <button type="button" class="icon-btn" (click)="removeSlot(i)"

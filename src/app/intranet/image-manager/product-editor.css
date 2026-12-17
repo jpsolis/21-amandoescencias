@@ -117,9 +117,9 @@
 
 .variant .field > label { font-size: 0.75rem; }
 
-.slots { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
-.slot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-.slot-num {
+.aroma-slots { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.aroma-slot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.aroma-slot-num {
   display: grid;
   place-items: center;
   width: 1.75rem;
