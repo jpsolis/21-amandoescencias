@@ -24,8 +24,8 @@ export const BUSINESS = {
   email: 'contacto@amandoesencias.cl',
   instagramUrl: 'https://www.instagram.com/amando_esencias/',
   instagramHandle: '@amando_esencias',
-  websiteUrl: 'https://amandoesencias.cl/',
-  catalogUrl: 'https://amandoesencias.cl/wp-content/uploads/2025/11/Catalogo2025.pdf',
+  websiteUrl: 'https://www.amandoesencias.cl/',
+  catalogUrl: '/catalogo/Catalogo2025.pdf',
   location: 'Machalí, Región de O’Higgins, Chile',
   mapLinkUrl: 'https://www.google.com/maps/search/?api=1&query=Machal%C3%AD%2C%20O%27Higgins%2C%20Chile',
 };

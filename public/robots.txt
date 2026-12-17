@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /intranet
+Disallow: /api/
+
+Sitemap: https://www.amandoesencias.cl/sitemap.xml

@@ -1,6 +1,9 @@
 # Instalación de la tienda en el hosting (cPanel + PHP + MySQL)
 
-La tienda queda en un **subdominio** (por ejemplo `tienda.amandoesencias.cl`), sin tocar el WordPress actual de `amandoesencias.cl`.
+El sitio vive en **`https://www.amandoesencias.cl`** (carpeta `public_html`). Hasta diciembre de 2026 estuvo en el
+subdominio `tienda.amandoesencias.cl` (carpeta `public_html/tienda`): para el cambio ver
+**[Traslado a www.amandoesencias.cl](#traslado-a-wwwamandoesenciascl)**. Los pasos 2 a 6 describen la instalación
+original en el subdominio.
 
 ## Requisitos del hosting
 - PHP 7.4 o superior (recomendado 8.1+) con las extensiones `pdo_mysql`, `mbstring`, `json` y `curl` (vienen activas en cPanel).
@@ -114,9 +117,55 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   componente (lista común de aromas; se pueden repetir). El servidor valida los aromas al pagar, y quedan
   en el título del ítem que se ve en Mercado Pago y en `orders.items_json` (cualquier pasarela).
 
+## Traslado a www.amandoesencias.cl
+Reemplaza el WordPress/WooCommerce de `amandoesencias.cl` por esta tienda. Hacerlo en un horario de poco tráfico
+(toma unos 30 minutos). Archivos: `deploy-hosting.zip` (para `public_html`) y `deploy-tienda.zip` (para
+`public_html/tienda`), generados con `npm run build:hosting`.
+
+1. **Respaldo** (cPanel → *Copia de seguridad*): descarga el *respaldo del directorio de inicio* y el de la base
+   de datos del WordPress (su nombre está en `public_html/wp-config.php`, línea `DB_NAME`). No borres esa base.
+2. **Revisa qué carpetas no son del WordPress**: en cPanel → *Dominios*, anota la carpeta raíz de cada
+   subdominio. Esas carpetas (al menos `tienda/`), además de `.well-known/` y `cgi-bin/`, **no se mueven**.
+3. **Retira el WordPress**: en el *Administrador de archivos* activa *Mostrar archivos ocultos*.
+   - Abre `public_html/.htaccess` (el del WordPress) y busca un bloque que empiece con
+     `# php -- BEGIN cPanel-generated handler` y termine con `# php -- END cPanel-generated handler`.
+     Si existe, **copia ese bloque** en un bloc de notas: fija la versión de PHP del sitio (y de `tienda/`).
+     Haz lo mismo si hay archivos `.user.ini` o `php.ini` en `public_html`: déjalos donde están.
+   - Crea la carpeta `/home/amandoes/wordpress-respaldo` (fuera de `public_html`) y mueve ahí todo lo del
+     WordPress que está en `public_html`: `wp-admin/`, `wp-content/`, `wp-includes/`, los `wp-*.php`, `index.php`,
+     `xmlrpc.php`, `license.txt`, `readme.html`, `.htaccess` y cualquier otro archivo que no sea de la lista del paso 2.
+4. **Sube el sitio**: sube `deploy-hosting.zip` a `public_html`, *Extraer* y luego borra el zip.
+   Si en el paso 3 copiaste el bloque `cPanel-generated handler`, pégalo al final del nuevo `public_html/.htaccess`
+   y confirma en *MultiPHP Manager* que `amandoesencias.cl` usa PHP 8.1 o superior. (Al actualizar la tienda más
+   adelante, conserva ese bloque.)
+5. **Copia las fotos de la intranet**: copia el contenido de `public_html/tienda/uploads/productos/` a
+   `public_html/uploads/productos/` (no lo muevas: el subdominio las sigue usando unos días).
+6. **Configuración**: en `/home/amandoes/amandoesencias-config.php` cambia
+   `'site_url' => 'https://www.amandoesencias.cl',`. No toques las claves.
+7. **Subdominio**: sube `deploy-tienda.zip` a `public_html/tienda`, *Extraer* y acepta reemplazar `.htaccess`.
+   Desde ahí `tienda.amandoesencias.cl` redirige a www (con la misma ruta y parámetros), pero su `/api/` sigue
+   respondiendo para los pagos de Mercado Pago iniciados antes del cambio.
+8. **HTTPS y redirecciones de cPanel**: en *Dominios* deja activo *Force HTTPS Redirect* para `amandoesencias.cl`.
+   En *Redireccionamientos* elimina cualquier redirección de www hacia la versión sin www (la nueva dirección
+   principal es con www; el `.htaccess` ya redirige `amandoesencias.cl` → `www`).
+9. **Mercado Pago** (lo hace el titular de la cuenta): en *Tus integraciones* → la aplicación de la tienda →
+   *Webhooks*, cambiar la URL a `https://www.amandoesencias.cl/api/webhooks/mercadopago` y guardar **sin**
+   restablecer la clave secreta. (Los pagos nuevos ya avisan a www, porque la URL va en cada pago.)
+10. **Intranet**: entra en `https://www.amandoesencias.cl/intranet` (la sesión del subdominio no sirve en www).
+11. **Google** (opcional): en Search Console agrega `https://www.amandoesencias.cl` y envía `sitemap.xml`.
+
+Qué hace el `.htaccess` del sitio con las direcciones del WordPress: el catálogo PDF antiguo redirige a
+`/catalogo/Catalogo2025.pdf`; `producto/…`, `categoria-producto/…`, `tienda/`, `carrito/`, `checkout/`, etc. llevan a
+la tienda (`/#tienda`); `contact-us/` a contacto; y las páginas de la plantilla, el blog y `wp-admin` responden
+410 (eliminadas), para que Google las quite.
+
+**Después de unas semanas** (cuando no queden pagos pendientes del subdominio): en `public_html/tienda` se puede
+borrar todo excepto `.htaccess` (la redirección sigue funcionando), y borrar `/home/amandoes/wordpress-respaldo` cuando
+el cliente confirme que no necesita nada del sitio anterior.
+
 ## Actualizar la tienda más adelante
 1. `npm run build:hosting`
-2. Sube de nuevo el contenido de `deploy-hosting/` **sin borrar** la carpeta `uploads/productos` del hosting
+2. Sube de nuevo el contenido de `deploy-hosting/` a `public_html` **sin borrar** la carpeta `uploads/productos`
    (ahí están las fotos subidas desde la intranet).
 
 ## Copiar datos desde Cloudflare (si hubo cambios allá)

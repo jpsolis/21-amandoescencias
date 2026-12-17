@@ -1,0 +1,37 @@
+# Subdominio tienda.amandoesencias.cl (carpeta public_html/tienda) DESPUÉS del traslado a www.
+# Reemplaza al .htaccess de esa carpeta. No borra nada: la API antigua sigue respondiendo.
+#
+#  - Toda página del subdominio redirige a la misma dirección en https://www.amandoesencias.cl
+#    (incluye la vuelta desde Mercado Pago: /?pago=exito&pedido=... conserva sus parámetros).
+#  - /api/ sigue funcionando aquí unos días, para que los avisos (webhooks) de pagos creados
+#    antes del traslado lleguen y se apliquen. Usa la misma base de datos y configuración.
+#  - www.amandoesencias.cl/tienda/ (la tienda del WooCommerce anterior) lleva a la tienda nueva.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # API del subdominio (temporal)
+  RewriteCond %{HTTP_HOST} ^tienda\.amandoesencias\.cl$ [NC]
+  RewriteRule ^api/index\.php$ - [L]
+  RewriteCond %{HTTP_HOST} ^tienda\.amandoesencias\.cl$ [NC]
+  RewriteRule ^api/ api/index.php [L,QSA]
+
+  # Resto del subdominio: misma ruta en www
+  RewriteCond %{HTTP_HOST} ^tienda\.amandoesencias\.cl$ [NC]
+  RewriteRule ^(.*)$ https://www.amandoesencias.cl/$1 [R=301,L,NE]
+
+  # www.amandoesencias.cl/tienda/... (dirección antigua de WooCommerce)
+  RewriteRule ^ https://www.amandoesencias.cl/#tienda [R=301,L,NE]
+</IfModule>
+
+# Nunca servir archivos sensibles
+<FilesMatch "(^\.|\.(sql|md|log|ini|bak|example\.php)$|^amandoesencias-config\.php$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

@@ -1,8 +1,9 @@
 /**
- * Arma la carpeta deploy-hosting/ lista para subir al subdominio del hosting (cPanel):
+ * Arma la carpeta deploy-hosting/ lista para subir a public_html (www.amandoesencias.cl, cPanel):
  *   - la página Angular compilada (dist/21-amandoescencias/browser)
  *   - la API PHP (hosting/api) y las reglas .htaccess
  *   - la carpeta uploads/productos para las imágenes subidas desde la intranet
+ * y deploy-tienda/ con el .htaccess que redirige el subdominio tienda.amandoesencias.cl a www.
  *
  * Uso: npm run build:hosting          (compila y arma)
  *      node scripts/build-hosting.mjs --dev   (incluye dev-router.php para pruebas locales)
@@ -15,6 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const browser = join(root, 'dist', '21-amandoescencias', 'browser');
 const hosting = join(root, 'hosting');
 const out = join(root, 'deploy-hosting');
+const outTienda = join(root, 'deploy-tienda');
 const dev = process.argv.includes('--dev');
 
 if (!existsSync(join(browser, 'index.html')) || !existsSync(join(browser, 'index.csr.html'))) {
@@ -46,8 +48,13 @@ cpSync(hosting, out, {
 // 3. Carpeta de imágenes subidas
 mkdirSync(join(out, 'uploads', 'productos'), { recursive: true });
 
+// 4. Subdominio antiguo (tienda.amandoesencias.cl): solo su .htaccess de redirección
+rmSync(outTienda, { recursive: true, force: true });
+cpSync(join(root, 'hosting-tienda'), outTienda, { recursive: true });
+
 // Resumen
 const count = (dir) =>
   readdirSync(dir).reduce((n, f) => n + (statSync(join(dir, f)).isDirectory() ? count(join(dir, f)) : 1), 0);
 console.log(`deploy-hosting/ listo: ${count(out)} archivos${dev ? ' (incluye dev-router.php)' : ''}.`);
-console.log('Sube TODO su contenido (incluidos los archivos .htaccess) a la carpeta del subdominio.');
+console.log('Sube TODO su contenido (incluidos los archivos .htaccess) a public_html.');
+console.log('deploy-tienda/ listo: .htaccess para la carpeta public_html/tienda (redirección a www).');
