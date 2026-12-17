@@ -75,6 +75,8 @@ export class ProductEditor implements OnInit {
     active: [true],
     sortOrder: [0, [Validators.required, Validators.pattern(/^-?\d+$/)]],
     variants: this.fb.array<VariantForm>([]),
+    /** Packs: ¿el cliente elige los aromas antes de agregarlo al carro? */
+    chooseAromas: [true],
     /** Packs: productos del pack que llevan aroma (el cliente elige uno por cada uno). */
     aromaSlots: this.fb.array<FormControl<string>>([]),
   });
@@ -96,6 +98,7 @@ export class ProductEditor implements OnInit {
         description: p.description,
         category: p.category,
         aromaRequired: p.aromaRequired,
+        chooseAromas: p.category !== 'packs' || (p.aromaSlots ?? []).length > 0,
         inStock: p.inStock,
         active: p.active !== false,
         sortOrder: p.sortOrder ?? 0,
@@ -225,6 +228,12 @@ export class ProductEditor implements OnInit {
     }
 
     const raw = this.form.getRawValue();
+    const isPack = raw.category === 'packs';
+    const slots = isPack && raw.chooseAromas ? raw.aromaSlots.map((s) => s.trim()).filter(Boolean) : [];
+    if (isPack && raw.chooseAromas && slots.length === 0) {
+      this.error.set('Agrega al menos un componente con aroma, o desmarca "El cliente elige los aromas de este pack".');
+      return;
+    }
     const used = new Set(raw.variants.map((v) => v.id).filter(Boolean));
     const product: Product = {
       id: raw.id,
@@ -232,8 +241,9 @@ export class ProductEditor implements OnInit {
       description: raw.description.trim(),
       category: raw.category,
       image: this.image(),
-      aromaRequired: raw.aromaRequired,
-      aromaSlots: raw.category === 'packs' ? raw.aromaSlots.map((s) => s.trim()).filter(Boolean) : [],
+      // Un pack nunca pide un aroma suelto: o elige por componente, o se agrega directo.
+      aromaRequired: isPack ? false : raw.aromaRequired,
+      aromaSlots: slots,
       inStock: raw.inStock,
       active: raw.active,
       sortOrder: Number(raw.sortOrder),

@@ -126,11 +126,11 @@ CREATE TABLE `cursos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Cursos y talleres';
 
 -- ---------------------------------------------------------------------
--- Vitrina de Packs (una sola fila, id = 1): imagen principal + 3 secundarias
+-- Packs de la sección Packs: imagen principal + hasta 3 secundarias, en orden
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `vitrina_packs`;
 CREATE TABLE `vitrina_packs` (
-  `id`          TINYINT UNSIGNED NOT NULL COMMENT 'Siempre 1: hay una sola vitrina',
+  `id`          INT UNSIGNED     NOT NULL AUTO_INCREMENT COMMENT 'Identificador del pack',
   `title`       VARCHAR(100)     NOT NULL DEFAULT '',
   `description` VARCHAR(1000)    NOT NULL DEFAULT '',
   `price`       INT UNSIGNED     NULL DEFAULT NULL COMMENT 'CLP; NULL = no se muestra precio',
@@ -140,9 +140,11 @@ CREATE TABLE `vitrina_packs` (
   `image_3`     VARCHAR(300)     NULL DEFAULT NULL,
   `image_4`     VARCHAR(300)     NULL DEFAULT NULL,
   `active`      TINYINT(1)       NOT NULL DEFAULT 0 COMMENT 'Visible en la página',
+  `product_id`  VARCHAR(60)      NULL DEFAULT NULL COMMENT 'Producto de la tienda que se agrega al carro',
+  `sort_order`  INT              NOT NULL DEFAULT 0 COMMENT 'Menor = aparece antes',
   `updated_at`  DATETIME         NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Vitrina de packs';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Packs de la sección Packs de la página';
 
 -- ---------------------------------------------------------------------
 -- Intentos fallidos de login a la intranet (bloqueo tras 5 en 15 min)

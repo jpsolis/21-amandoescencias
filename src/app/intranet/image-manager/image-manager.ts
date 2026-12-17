@@ -5,7 +5,7 @@ import { clp } from '../../cart/cart.service';
 import { AdminApi, ApiError } from '../admin-api.service';
 import { AromaEditor } from './aroma-editor';
 import { ProductEditor } from './product-editor';
-import { PacksEditor } from './packs-editor';
+import { PacksManager } from './packs-manager';
 
 type Tab = 'productos' | 'aromas' | 'packs';
 
@@ -13,7 +13,7 @@ type Tab = 'productos' | 'aromas' | 'packs';
 @Component({
   selector: 'app-image-manager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, ProductEditor, AromaEditor, PacksEditor],
+  imports: [Icon, ProductEditor, AromaEditor, PacksManager],
   templateUrl: './image-manager.html',
   styleUrl: './image-manager.css',
 })

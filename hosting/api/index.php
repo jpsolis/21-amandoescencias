@@ -4,7 +4,7 @@
  * Mismas rutas que usaba la versión en Cloudflare, para que la página no cambie:
  *   GET  /api/catalog
  *   GET  /api/events · POST /api/events/{id}/checkout (cursos con cupos)
- *   GET  /api/packs (vitrina de Packs)
+ *   GET  /api/packs (packs visibles de la sección Packs)
  *   GET  /api/payment-info · POST /api/checkout · GET /api/orders/{id}
  *   GET|POST /api/webpay/retorno (Transbank) · POST /api/webhooks/mercadopago (Mercado Pago, en pausa)
  *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*

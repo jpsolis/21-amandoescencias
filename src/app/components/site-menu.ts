@@ -102,8 +102,8 @@ import { PacksService } from '../catalog/packs.service';
 export class SiteMenu {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly open = signal(false);
-  private readonly packs = inject(PacksService).pack;
-  /** "Packs" solo aparece si la vitrina está visible. */
+  private readonly packs = inject(PacksService).hasPacks;
+  /** "Packs" solo aparece si hay algún pack visible. */
   protected readonly sections = computed(() => [
     { id: 'inicio', label: 'Inicio' },
     { id: 'servicios', label: 'Servicios' },

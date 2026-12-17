@@ -9,6 +9,8 @@ const MAX_PRICE = 10000000;
 const SLUG_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 const MAX_AROMA_SLOTS = 10;
 const MAX_LINE_TITLE = 250;
+/** Prefijo de los productos que representan un pack de la sección Packs (ver packs_as_products). */
+const SHOWCASE_PRODUCT_PREFIX = 'vitrina-pack-';
 
 /** Catálogo con la misma forma que usa la página: { products: [...], aromaGroups: [...] }. */
 function load_catalog(bool $includeInactive = false): array
@@ -55,6 +57,10 @@ function load_catalog(bool $includeInactive = false): array
             'sortOrder'     => (int)$p['sort_order'],
             'variants'      => $byProduct[$p['id']] ?? [],
         ];
+    }
+    if (!$includeInactive && function_exists('packs_as_products')) {
+        // Packs de la sección Packs que se venden tal cual (con su precio, sin producto enlazado).
+        $list = array_merge($list, packs_as_products());
     }
 
     return ['products' => $list, 'aromaGroups' => $groups];
@@ -176,6 +182,9 @@ function parse_product($raw)
     if (!preg_match(SLUG_RE, $id)) {
         return 'El identificador solo puede tener minúsculas, números y guiones.';
     }
+    if (strpos($id, SHOWCASE_PRODUCT_PREFIX) === 0) {
+        return 'El identificador no puede empezar con "' . SHOWCASE_PRODUCT_PREFIX . '" (reservado para la sección Packs).';
+    }
     $name = clean($r['name'] ?? null, 80);
     if (mb_strlen($name) < 2) {
         return 'Ingresa el título del producto.';
@@ -249,7 +258,8 @@ function parse_product($raw)
         'category'      => $category,
         'image'         => $image,
         'variants'      => $variants,
-        'aromaRequired' => ($r['aromaRequired'] ?? false) === true && count($slots) === 0,
+        // Los packs eligen aromas solo por componente (aroma_slots); nunca un aroma suelto.
+        'aromaRequired' => ($r['aromaRequired'] ?? false) === true && count($slots) === 0 && $category !== 'packs',
         'aromaSlots'    => $slots,
         'inStock'       => ($r['inStock'] ?? false) === true,
         'active'        => ($r['active'] ?? true) !== false,

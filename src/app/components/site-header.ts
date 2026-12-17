@@ -136,6 +136,6 @@ export class SiteHeader {
   protected readonly cart = inject(CartService);
   protected readonly waLink = whatsappLink();
   protected readonly announcements = ANNOUNCEMENTS;
-  /** El enlace "Packs" solo aparece si la vitrina está visible. */
-  protected readonly packs = inject(PacksService).pack;
+  /** El enlace "Packs" solo aparece si hay algún pack visible. */
+  protected readonly packs = inject(PacksService).hasPacks;
 }

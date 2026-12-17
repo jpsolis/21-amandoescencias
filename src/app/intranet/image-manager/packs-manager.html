@@ -1,0 +1,81 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando packs…</p>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <p class="notice notice-error">{{ loadError() }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+    </div>
+  }
+  @default {
+    @if (editing(); as pack) {
+      <app-packs-editor [pack]="pack" [canDelete]="canManage()" [products]="products()"
+                        (saved)="onSaved($event)" (deleted)="onDeleted($event)" (closed)="editing.set(null)" />
+    } @else {
+      <div class="panel-card wrap">
+        <div class="head">
+          <p class="help">
+            Packs de la sección <strong>Packs</strong> de la página (después de Ofertas), en este orden y uno bajo otro.
+            Cada uno tiene su imagen principal y, si tiene más fotos, un carrusel.
+          </p>
+          @if (canManage()) {
+            <button type="button" class="btn btn-primary" (click)="create()"><app-icon name="plus" /> Nuevo pack</button>
+          }
+        </div>
+
+        @if (!canManage()) {
+          <p class="notice notice-error" role="status">
+            Para crear, eliminar u ordenar packs falta preparar la base de datos: aplica
+            <code>database/2026-12-17_varios_packs.sql</code> en phpMyAdmin. Mientras tanto puedes editar el pack existente.
+          </p>
+        }
+        @if (error()) {
+          <p class="notice notice-error" role="alert">{{ error() }}</p>
+        }
+
+        @if (packs().length === 0) {
+          <p class="empty">Aún no hay packs. Presiona <strong>Nuevo pack</strong> para crear el primero.</p>
+        } @else {
+          <ol class="list" aria-label="Packs, en el orden de la página">
+            @for (p of packs(); track p.id; let i = $index; let last = $last) {
+              <li class="item">
+                <div class="thumb">
+                  @if (p.mainImage; as img) {
+                    <img [src]="img" alt="" />
+                  } @else {
+                    <app-icon name="image" />
+                  }
+                </div>
+                <div class="info">
+                  <p class="title">{{ p.title || 'Sin título' }}</p>
+                  <p class="meta">
+                    <span class="badge" [class.badge-off]="!p.active">{{ p.active ? 'Visible' : 'Oculto' }}</span>
+                    {{ photoCount(p) === 1 ? '1 foto (sin carrusel)' : photoCount(p) + ' fotos' }}
+                    · {{ saleLabel(p) }}
+                  </p>
+                </div>
+                <div class="actions">
+                  @if (canManage() && packs().length > 1) {
+                    <button type="button" class="icon-btn" (click)="move(i, -1)" [disabled]="i === 0 || moving()"
+                            [attr.aria-label]="'Subir ' + (p.title || 'pack')">
+                      <app-icon name="chevron-up" />
+                    </button>
+                    <button type="button" class="icon-btn" (click)="move(i, 1)" [disabled]="last || moving()"
+                            [attr.aria-label]="'Bajar ' + (p.title || 'pack')">
+                      <app-icon name="chevron-down" />
+                    </button>
+                  }
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="edit(p)"
+                          [attr.aria-label]="'Editar ' + (p.title || 'pack sin título')">
+                    <app-icon name="pencil" /> Editar
+                  </button>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+    }
+  }
+}

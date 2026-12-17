@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
-import type { PackShowcaseAdmin } from '../data/packs';
+import type { PackListAdmin, PackShowcaseAdmin } from '../data/packs';
 
 /** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
 export class ApiError extends Error {
@@ -80,14 +80,25 @@ export class AdminApi {
     return (await this.request<{ enrollments: Enrollment[] }>('GET', `/events/${id}/enrollments`)).enrollments;
   }
 
-  // ------------------------------------------------------------ vitrina de Packs
+  // ------------------------------------------------------------ packs (sección Packs)
 
-  getPacks(): Promise<PackShowcaseAdmin> {
-    return this.request<PackShowcaseAdmin>('GET', '/packs');
+  getPacks(): Promise<PackListAdmin> {
+    return this.request<PackListAdmin>('GET', '/packs');
   }
 
-  savePacks(data: PackShowcaseAdmin): Promise<PackShowcaseAdmin> {
-    return this.request<PackShowcaseAdmin>('PUT', '/packs', data);
+  /** Crea el pack si no tiene id; si no, lo guarda. */
+  savePack(data: PackShowcaseAdmin): Promise<PackShowcaseAdmin> {
+    return data.id === null
+      ? this.request<PackShowcaseAdmin>('POST', '/packs', data)
+      : this.request<PackShowcaseAdmin>('PUT', `/packs/${data.id}`, data);
+  }
+
+  async deletePack(id: number): Promise<void> {
+    await this.request<unknown>('DELETE', `/packs/${id}`);
+  }
+
+  async reorderPacks(ids: number[]): Promise<PackShowcaseAdmin[]> {
+    return (await this.request<{ packs: PackShowcaseAdmin[] }>('PUT', '/packs/orden', { ids })).packs;
   }
 
   // ------------------------------------------------------------ imágenes

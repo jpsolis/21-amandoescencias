@@ -53,6 +53,8 @@ import { IconName } from '../data/site.data';
           @case ('eye-off') { <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20M14.12 14.12a3 3 0 1 1-4.24-4.24"/> }
           @case ('chevron-left') { <path d="m15 18-6-6 6-6"/> }
           @case ('chevron-right') { <path d="m9 18 6-6-6-6"/> }
+          @case ('chevron-up') { <path d="m18 15-6-6-6 6"/> }
+          @case ('chevron-down') { <path d="m6 9 6 6 6-6"/> }
           @case ('file-down') {
             <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/>
           }

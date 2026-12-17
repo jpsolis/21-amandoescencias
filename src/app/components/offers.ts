@@ -25,7 +25,7 @@ export class Offers {
 
   // Packs con precio rebajado; disponibles primero.
   protected readonly offers = computed(() => this.catalog.products()
-    .filter((p) => p.category === 'packs' && p.variants[0]?.regularPrice)
+    .filter((p) => p.category === 'packs' && !p.showcase && p.variants[0]?.regularPrice)
     .sort((a, b) => Number(b.inStock) - Number(a.inStock))
     .map((p) => {
       const v = p.variants[0];

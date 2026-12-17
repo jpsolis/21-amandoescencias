@@ -2,7 +2,7 @@
   <header class="head">
     <div>
       <h1 class="page-title">Administrador de imágenes</h1>
-      <p class="page-lead">Todos los productos de la tienda: imagen, título, descripción, formatos, precios y aromas; y las imágenes de la vitrina de Packs.</p>
+      <p class="page-lead">Todos los productos de la tienda: imagen, título, descripción, formatos, precios y aromas; y los packs de la sección Packs.</p>
     </div>
     @if (tab() === 'productos') {
       <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
@@ -79,7 +79,7 @@
                   <dl class="meta">
                     <div><dt>Formato</dt><dd>{{ formats(p) }}</dd></div>
                     <div><dt>Precio</dt><dd>{{ priceRange(p) }}</dd></div>
-                    <div><dt>Aroma</dt><dd>{{ p.aromaSlots?.length ? p.aromaSlots!.length + ' a elección (pack)' : p.aromaRequired ? 'A elección (' + aromaCount() + ')' : 'No aplica' }}</dd></div>
+                    <div><dt>Aroma</dt><dd>{{ p.aromaSlots?.length ? p.aromaSlots!.length + ' a elección (pack)' : p.category === 'packs' ? 'Sin elegir (pack)' : p.aromaRequired ? 'A elección (' + aromaCount() + ')' : 'No aplica' }}</dd></div>
                   </dl>
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm edit" (click)="editing.set(p)" [attr.aria-label]="'Editar ' + p.name">
@@ -97,7 +97,7 @@
         </section>
       } @else {
         <section id="panel-packs" role="tabpanel" aria-labelledby="tab-packs">
-          <app-packs-editor (saved)="onPacksSaved($event)" />
+          <app-packs-manager [products]="products()" (saved)="onPacksSaved($event)" />
         </section>
       }
     }

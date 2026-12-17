@@ -30,6 +30,11 @@ export interface Product {
    * Si hay alguno, el cliente elige un aroma por componente y se ignora aromaRequired.
    */
   aromaSlots?: string[];
+  /**
+   * Pack de la sección Packs que se vende tal cual (id "vitrina-pack-{n}"): está en el catálogo para
+   * el carro y el pago, pero la Tienda y las Ofertas no lo listan.
+   */
+  showcase?: boolean;
   inStock: boolean;
   /** Solo en la intranet: los inactivos no se muestran en la tienda. */
   active?: boolean;

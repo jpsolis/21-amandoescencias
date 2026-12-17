@@ -71,7 +71,7 @@ export class Shop {
   protected readonly filter = this.catalog.shopFilter;
   protected readonly products = computed(() => {
     const f = this.filter();
-    const all = this.catalog.products();
+    const all = this.catalog.products().filter((p) => !p.showcase);
     const list = f === 'todos' ? all : all.filter((p) => p.category === f);
     // Disponibles primero, manteniendo el orden del catálogo.
     return [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock));

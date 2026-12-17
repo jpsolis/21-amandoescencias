@@ -112,10 +112,14 @@
       <!-- Componentes con aroma (solo packs) -->
       @if (form.controls.category.value === 'packs') {
         <section class="block" aria-labelledby="ed-slots">
-          <h3 id="ed-slots">Componentes con aroma</h3>
+          <h3 id="ed-slots">Aromas del pack</h3>
+          <label class="check"><input type="checkbox" formControlName="chooseAromas" /> El cliente elige los aromas de este pack</label>
+          @if (!form.controls.chooseAromas.value) {
+            <p class="help">El botón dice "Agregar" y el pack va directo al carro, sin elegir aromas.</p>
+          } @else {
           <p class="help" id="ed-slots-help">
-            Productos del pack que llevan aroma. Al agregar el pack al carro, el cliente elige un aroma para cada uno
-            (ej: "Home spray 250 ml" tres veces para un trío). Sin componentes, el pack se agrega sin elegir aromas.
+            Componentes del pack que llevan aroma. Antes de agregar el pack al carro, el cliente elige un aroma para cada
+            uno (ej: "Home spray 250 ml" tres veces para un trío).
           </p>
           <ol formArrayName="aromaSlots" class="aroma-slots">
             @for (c of aromaSlots.controls; track c; let i = $index) {
@@ -134,6 +138,7 @@
             <button type="button" class="btn btn-ghost btn-sm" (click)="addSlot()" aria-describedby="ed-slots-help">
               <app-icon name="plus" /> Agregar componente
             </button>
+          }
           }
         </section>
       }

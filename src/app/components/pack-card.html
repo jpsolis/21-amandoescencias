@@ -1,0 +1,65 @@
+<article class="card" [class.reverse]="reverse()" [attr.aria-labelledby]="'pack-title-' + pack().id">
+  <div class="gallery">
+    <div class="main">
+      <img [src]="main()" [alt]="pack().title + ' (imagen ' + position(main()) + ')'" loading="lazy" decoding="async" />
+    </div>
+
+    @if (thumbs().length > 0) {
+      <div class="carousel">
+        <button type="button" class="arrow" aria-label="Imágenes anteriores" [attr.aria-controls]="'pack-track-' + pack().id"
+                [disabled]="atStart()" (click)="scroll(-1)" [hidden]="!overflow()">
+          <app-icon name="chevron-left" />
+        </button>
+        <ul #track [id]="'pack-track-' + pack().id" class="track" [attr.aria-label]="'Más imágenes de ' + pack().title"
+            (scroll)="updateEdges()">
+          @for (img of thumbs(); track img; let i = $index) {
+            <li>
+              <button type="button" class="thumb" (click)="select(i)"
+                      [attr.aria-label]="'Ver en grande la imagen ' + position(img)">
+                <img [src]="img" alt="" loading="lazy" decoding="async" />
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="arrow" aria-label="Más imágenes" [attr.aria-controls]="'pack-track-' + pack().id"
+                [disabled]="atEnd()" (click)="scroll(1)" [hidden]="!overflow()">
+          <app-icon name="chevron-right" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="body">
+    @if (first()) {
+      <p class="eyebrow">Packs</p>
+    }
+    <h2 [id]="'pack-title-' + pack().id" class="section-title">{{ pack().title }}</h2>
+    @if (pack().description) {
+      <p class="description">{{ pack().description }}</p>
+    }
+    @if (price(); as amount) {
+      <p class="price">
+        @if (regular(); as r) {
+          <s><span class="visually-hidden">Precio normal </span>{{ r }}</s>
+        }
+        <strong>{{ amount }}</strong>
+        @if (pack().priceNote) { <span class="note">{{ pack().priceNote }}</span> }
+      </p>
+    }
+    <div class="actions">
+      @if (buyable()) {
+        <button type="button" class="btn btn-primary" (click)="add()" [attr.aria-haspopup]="choosesAromas() ? 'dialog' : null">
+          <app-icon name="cart" /> {{ choosesAromas() ? 'Elegir aromas' : 'Agregar al carro' }}
+        </button>
+        <a class="btn btn-ghost" href="#tienda" (click)="goToShop()">Ver todos los packs</a>
+      } @else {
+        @if (soldOut()) {
+          <button type="button" class="btn btn-ghost" disabled>Agotado</button>
+        }
+        <a class="btn btn-primary" href="#tienda" (click)="goToShop()">
+          <app-icon name="cart" /> Ver packs en la tienda
+        </a>
+      }
+    </div>
+  </div>
+</article>

@@ -100,11 +100,27 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-15_vitrina_packs.sql`.
   Crea la tabla `vitrina_packs`. No borra datos. Si aparece el error #1050, ya estaba aplicada.
   Mientras no se aplique, la página funciona igual, pero sin la sección Packs.
-- Se administra en la intranet → *Administrador de imágenes* → pestaña **Packs**: imagen principal,
-  3 imágenes secundarias (carrusel), título, descripción, precio opcional con nota y visible/oculto.
-- En la página aparece después de *Ofertas*, con su enlace "Packs" en la barra y en el menú, solo si está
-  visible y tiene imagen principal. El botón lleva a la tienda filtrada en la categoría Packs.
-
+- **Varios packs — actualizar la base de datos una sola vez** (si se creó antes del 17-12-2026): en
+  phpMyAdmin → misma base → pestaña SQL → ejecutar `database/2026-12-17_varios_packs.sql`. Agrega la
+  columnas `sort_order` (orden) y `product_id` (producto que se compra) a `vitrina_packs`. No borra
+  datos; el pack actual queda como el primero.
+  Si aparece el error #1060, ya estaba aplicada. Mientras no se aplique, se puede editar el pack
+  existente, pero no crear, eliminar, ordenar ni enlazar packs a productos.
+- Se administra en la intranet → *Administrador de imágenes* → pestaña **Packs**: lista de packs con
+  **Nuevo pack**, flechas para ordenar y **Editar**. Cada pack tiene imagen principal, hasta
+  3 imágenes secundarias (carrusel), título, descripción, precio opcional con nota y visible/oculto;
+  desde su edición se puede **Eliminar pack** (borra también sus fotos). Máximo 50 packs.
+- En la página aparece después de *Ofertas*, con su enlace "Packs" en la barra y en el menú, si hay al
+  menos un pack visible con imagen principal y título. Los packs se muestran uno bajo otro en el orden
+  de la lista, alternando el lado de la imagen. Un pack con una sola foto se muestra sin carrusel.
+- **Comprar desde la sección Packs:** un pack con **Precio del pack** muestra el botón **Agregar al carro**
+  y se compra tal cual, con ese precio (caja con productos predeterminados, siempre disponible mientras esté
+  visible). Internamente se publica en el catálogo como `vitrina-pack-{id}`: no aparece en la Tienda ni en
+  Ofertas, y el servidor lo valida y cobra como cualquier producto. Sin precio, solo se muestra
+  "Ver packs en la tienda".
+- Opcional (*vender un producto de la tienda en lugar del pack*): si se enlaza un producto de la pestaña
+  Productos, la tarjeta usa su precio (con oferta), stock y aromas a elección en vez del precio del pack.
+  Si ese producto está agotado, aparece "Agotado"; si está oculto, se vuelve al precio del pack.
 ## Aromas por pack
 - **Actualizar la base de datos una sola vez** (si se creó antes del 16-12-2026): en phpMyAdmin →
   base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-16_aromas_por_pack.sql`.
@@ -112,7 +128,11 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   No borra datos. Si aparece el error #1060, ya estaba aplicada. Mientras no se aplique, los packs se
   agregan al carro sin elegir aromas (como antes).
 - Se administra en la intranet → *Administrador de imágenes* → editar un producto de categoría Packs →
-  **Componentes con aroma** (ej: "Home spray 250 ml" tres veces para el Trío). Máximo 10 por pack.
+  **Aromas del pack**:
+  - Marcada **"El cliente elige los aromas de este pack"**: se escriben los componentes con aroma (ej:
+    "Home spray 250 ml" tres veces para el Trío; máximo 10) y el cliente elige uno por cada componente.
+  - Desmarcada: el pack se agrega directo al carro, sin elegir aromas. Al guardar así se borran los
+    componentes; si se vuelve a marcar, hay que escribirlos de nuevo.
 - En la tienda y en Ofertas, el botón del pack dice "Elegir aromas" y abre una ventana con un selector por
   componente (lista común de aromas; se pueden repetir). El servidor valida los aromas al pagar, y quedan
   en el título del ítem que se ve en Mercado Pago y en `orders.items_json` (cualquier pasarela).

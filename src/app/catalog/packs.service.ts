@@ -1,16 +1,17 @@
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { PackShowcase } from '../data/packs';
 
 /**
- * Vitrina de Packs (GET /api/packs). La usan la sección Packs, la barra de navegación y el
- * menú: si está oculta (null) no se muestran ni la sección ni sus enlaces.
- * En el prerender queda en null; en el navegador se pide al iniciar.
+ * Packs visibles de la sección Packs (GET /api/packs). La usan la sección, la barra de navegación
+ * y el menú: si no hay ninguno visible no se muestran ni la sección ni sus enlaces.
+ * En el prerender queda vacía; en el navegador se pide al iniciar.
  */
 @Injectable({ providedIn: 'root' })
 export class PacksService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  readonly pack = signal<PackShowcase | null>(null);
+  readonly packs = signal<PackShowcase[]>([]);
+  readonly hasPacks = computed(() => this.packs().length > 0);
 
   constructor() {
     if (this.isBrowser) void this.load();
@@ -20,9 +21,10 @@ export class PacksService {
     try {
       const res = await fetch('/api/packs');
       if (!res.ok) throw new Error(String(res.status));
-      this.pack.set(((await res.json()) as { pack: PackShowcase | null }).pack);
+      const data = (await res.json()) as { packs?: PackShowcase[] };
+      this.packs.set(Array.isArray(data.packs) ? data.packs : []);
     } catch {
-      this.pack.set(null); // sin vitrina: la página sigue funcionando igual
+      this.packs.set([]); // sin packs: la página sigue funcionando igual
     }
   }
 }

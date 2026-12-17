@@ -1,4 +1,6 @@
 .wrap { display: grid; gap: var(--space-6); padding: var(--space-6); }
+.editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.editor-title { font-size: 1.5rem; }
 
 .slots {
   display: grid;
@@ -27,3 +29,10 @@
 @media (max-width: 420px) {
   .slots { grid-template-columns: 1fr; }
 }
+
+.linked { margin: var(--space-2) 0 0; font-size: 0.875rem; color: var(--color-text); }
+.linked .warn { color: #9a4b12; font-weight: 600; }
+
+.advanced { margin-top: var(--space-4); }
+.advanced summary { cursor: pointer; font-weight: 600; color: var(--color-primary); }
+.advanced[open] summary { margin-bottom: var(--space-3); }
