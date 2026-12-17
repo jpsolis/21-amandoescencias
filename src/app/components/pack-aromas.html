@@ -1,0 +1,68 @@
+<dialog #dialog class="picker" aria-labelledby="pack-aromas-title" aria-describedby="pack-aromas-lead"
+        (close)="close()" (click)="onBackdrop($event)">
+  @if (product(); as p) {
+    <form class="panel" (submit)="$event.preventDefault(); add()" novalidate>
+      <header class="top">
+        <div class="thumb">
+          @if (p.image; as img) {
+            <img [ngSrc]="img" width="600" height="600" alt="" />
+          } @else {
+            <app-icon name="package" />
+          }
+        </div>
+        <div class="heading">
+          <p class="kicker">Elige tus aromas</p>
+          <h2 id="pack-aromas-title">{{ p.name }}</h2>
+        </div>
+        <button type="button" class="icon-btn" (click)="close()" aria-label="Cerrar">
+          <app-icon name="x" />
+        </button>
+      </header>
+
+      <div class="fields">
+        <p class="lead" id="pack-aromas-lead">
+          Elige un aroma para cada producto del pack. Puedes repetir aromas.
+        </p>
+        <ol class="slots">
+          @for (slot of slots(); track $index; let i = $index) {
+            <li class="field">
+              <label [for]="'pack-aroma-' + i"><span class="num">{{ i + 1 }}</span> {{ slot }}</label>
+              <select [id]="'pack-aroma-' + i" [value]="choices()[i]" (change)="choose(i, $any($event.target).value)"
+                      [attr.aria-invalid]="invalid(i)" [attr.aria-describedby]="invalid(i) ? 'pack-aroma-err-' + i : null">
+                <option value="">Elige un aroma</option>
+                @for (g of aromaGroups(); track g.label) {
+                  <optgroup [label]="g.label">
+                    @for (a of g.aromas; track a) {
+                      <option [value]="a">{{ a }}</option>
+                    }
+                  </optgroup>
+                }
+              </select>
+              @if (invalid(i)) {
+                <p class="error" [id]="'pack-aroma-err-' + i">Elige un aroma para {{ slot }}.</p>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+
+      @if (submitted() && missing() > 0) {
+        <p class="error summary" role="alert">
+          {{ missing() === 1 ? 'Falta elegir 1 aroma.' : 'Faltan ' + missing() + ' aromas por elegir.' }}
+        </p>
+      }
+
+      <footer class="foot">
+        <p class="price">
+          @if (regular(); as r) {
+            <s><span class="visually-hidden">Precio normal </span>{{ r }}</s>
+          }
+          <strong>{{ price() }}</strong>
+        </p>
+        <button type="submit" class="btn btn-primary add">
+          <app-icon name="cart" /> Agregar al carro
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>

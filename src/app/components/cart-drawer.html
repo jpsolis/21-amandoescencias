@@ -34,6 +34,13 @@
               <p class="meta">
                 {{ l.variant.label !== 'Pack' ? l.variant.label : '' }}{{ l.aroma ? (l.variant.label !== 'Pack' ? ' · ' : '') + l.aroma : '' }}
               </p>
+              @if (l.aromas; as aromas) {
+                <ul class="pack-aromas" [attr.aria-label]="'Aromas de ' + l.product.name">
+                  @for (a of aromas; track $index; let i = $index) {
+                    <li><span>{{ l.product.aromaSlots?.[i] }}:</span> {{ a }}</li>
+                  }
+                </ul>
+              }
               @if (!l.product.inStock) {
                 <p class="warn">Agotado: quítalo para continuar.</p>
               }
@@ -139,7 +146,7 @@
           <div class="field">
             <label for="co-notes">Comentarios (opcional)</label>
             <textarea id="co-notes" formControlName="notes" rows="3" aria-describedby="co-notes-help"></textarea>
-            <p class="help" id="co-notes-help">Si compraste un pack, indícanos aquí los aromas que prefieres.</p>
+            <p class="help" id="co-notes-help">Cualquier indicación para tu pedido o el despacho.</p>
           </div>
         </div>
 

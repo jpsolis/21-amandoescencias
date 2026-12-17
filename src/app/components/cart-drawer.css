@@ -99,6 +99,17 @@
 
 .name { font-weight: 600; line-height: 1.3; }
 .meta { font-size: 0.8125rem; color: var(--color-text-muted); }
+.meta:empty { display: none; }
+
+.pack-aromas {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pack-aromas span { color: var(--color-text-muted); }
 .warn { font-size: 0.8125rem; color: #b42318; }
 
 .qty {

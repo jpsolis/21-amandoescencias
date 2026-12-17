@@ -37,8 +37,9 @@
               <strong><span class="visually-hidden">Precio oferta </span>{{ o.sale }}</strong>
             </p>
             @if (o.inStock) {
-              <button type="button" class="btn btn-primary" (click)="addToCart(o.id, o.variantId)">
-                <app-icon name="cart" /> Agregar al carro
+              <button type="button" class="btn btn-primary" (click)="addToCart(o.id, o.variantId)"
+                      [attr.aria-haspopup]="o.pickAromas ? 'dialog' : null">
+                <app-icon name="cart" /> {{ o.pickAromas ? 'Elegir aromas' : 'Agregar al carro' }}
               </button>
             } @else {
               <a class="btn btn-ghost" [href]="o.notifyLink" target="_blank" rel="noopener">
@@ -50,7 +51,7 @@
       }
     </ul>
 
-    <p class="note">Indica los aromas que prefieres para tu pack en los comentarios al finalizar la compra.</p>
+    <p class="note">Antes de agregar tu pack al carro eliges el aroma de cada producto.</p>
   </div>
 </section>
 }

@@ -100,6 +100,7 @@ function shop_checkout(): Response
             'productId' => (string)($raw['productId'] ?? ''),
             'variantId' => (string)($raw['variantId'] ?? ''),
             'aroma'     => isset($raw['aroma']) ? (string)$raw['aroma'] : null,
+            'aromas'    => isset($raw['aromas']) && is_array($raw['aromas']) ? array_slice($raw['aromas'], 0, MAX_AROMA_SLOTS) : null,
             'qty'       => to_int($raw['qty'] ?? null),
         ], $catalog);
         if (is_string($priced)) {

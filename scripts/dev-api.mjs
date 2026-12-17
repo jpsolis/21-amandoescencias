@@ -108,6 +108,11 @@ if (!sql(`SHOW TABLES LIKE 'vitrina_packs'`, DB_NAME).includes('vitrina_packs'))
   sql(readFileSync(join(root, 'database/2026-12-15_vitrina_packs.sql'), 'utf8'), DB_NAME);
   console.log('Migración de la vitrina de Packs aplicada a la base local.');
 }
+if (!sql(`SHOW COLUMNS FROM products LIKE 'aroma_slots'`, DB_NAME).includes('aroma_slots')) {
+  // Base local creada antes de los aromas por pack: aplicar su migración una vez.
+  sql(readFileSync(join(root, 'database/2026-12-16_aromas_por_pack.sql'), 'utf8'), DB_NAME);
+  console.log('Migración de aromas por pack aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {

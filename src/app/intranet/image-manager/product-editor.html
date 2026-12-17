@@ -109,10 +109,41 @@
         }
       </section>
 
+      <!-- Componentes con aroma (solo packs) -->
+      @if (form.controls.category.value === 'packs') {
+        <section class="block" aria-labelledby="ed-slots">
+          <h3 id="ed-slots">Componentes con aroma</h3>
+          <p class="help" id="ed-slots-help">
+            Productos del pack que llevan aroma. Al agregar el pack al carro, el cliente elige un aroma para cada uno
+            (ej: "Home spray 250 ml" tres veces para un trío). Sin componentes, el pack se agrega sin elegir aromas.
+          </p>
+          <ol formArrayName="aromaSlots" class="slots">
+            @for (c of aromaSlots.controls; track c; let i = $index) {
+              <li class="slot">
+                <span class="slot-num" aria-hidden="true">{{ i + 1 }}</span>
+                <label class="visually-hidden" [for]="'slot-' + i">Componente {{ i + 1 }}</label>
+                <input [id]="'slot-' + i" [formControlName]="i" maxlength="40" placeholder="Home spray 250 ml" />
+                <button type="button" class="icon-btn" (click)="removeSlot(i)"
+                        [attr.aria-label]="'Quitar componente ' + (c.value || i + 1)">
+                  <app-icon name="trash" />
+                </button>
+              </li>
+            }
+          </ol>
+          @if (aromaSlots.length < maxSlots) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="addSlot()" aria-describedby="ed-slots-help">
+              <app-icon name="plus" /> Agregar componente
+            </button>
+          }
+        </section>
+      }
+
       <!-- Opciones -->
       <section class="block" aria-labelledby="ed-opt">
         <h3 id="ed-opt">Opciones</h3>
-        <label class="check"><input type="checkbox" formControlName="aromaRequired" /> El cliente elige aroma</label>
+        @if (form.controls.category.value !== 'packs') {
+          <label class="check"><input type="checkbox" formControlName="aromaRequired" /> El cliente elige aroma</label>
+        }
         <label class="check"><input type="checkbox" formControlName="inStock" /> Disponible (desmarcar = Agotado)</label>
         <label class="check"><input type="checkbox" formControlName="active" /> Visible en la tienda</label>
       </section>

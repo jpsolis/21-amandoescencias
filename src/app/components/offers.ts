@@ -4,6 +4,8 @@ import { Icon } from './icon';
 import { whatsappLink } from '../data/site.data';
 import { CatalogService } from '../catalog/catalog.service';
 import { CartService, clp } from '../cart/cart.service';
+import { PackPicker } from '../cart/pack-picker.service';
+import { aromaSlots } from '../data/catalog';
 
 /** Carrusel horizontal de packs en oferta (desde el catálogo). Los disponibles se agregan al carro. */
 @Component({
@@ -16,6 +18,7 @@ import { CartService, clp } from '../cart/cart.service';
 export class Offers {
   private readonly cart = inject(CartService);
   private readonly catalog = inject(CatalogService);
+  private readonly picker = inject(PackPicker);
   private readonly track = viewChild<ElementRef<HTMLUListElement>>('track');
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
@@ -34,6 +37,7 @@ export class Offers {
         contents: p.description,
         image: p.image ?? '/img/packs.webp',
         inStock: p.inStock,
+        pickAromas: aromaSlots(p).length > 0,
         regular: clp.format(regular),
         sale: clp.format(v.price),
         discount: Math.round((1 - v.price / regular) * 100),
@@ -49,7 +53,13 @@ export class Offers {
     });
   }
 
+  /** Packs con aromas a elección abren la ventana para elegirlos; el resto se agrega directo. */
   protected addToCart(productId: string, variantId: string): void {
+    const product = this.catalog.find(productId);
+    if (product && aromaSlots(product).length > 0) {
+      this.picker.open(product);
+      return;
+    }
     this.cart.add(productId, variantId, null);
   }
 

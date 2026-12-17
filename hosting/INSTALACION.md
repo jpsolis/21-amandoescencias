@@ -102,6 +102,18 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - En la página aparece después de *Ofertas*, con su enlace "Packs" en la barra y en el menú, solo si está
   visible y tiene imagen principal. El botón lleva a la tienda filtrada en la categoría Packs.
 
+## Aromas por pack
+- **Actualizar la base de datos una sola vez** (si se creó antes del 16-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-16_aromas_por_pack.sql`.
+  Agrega la columna `aroma_slots` a `products` y carga los componentes de los 4 packs actuales.
+  No borra datos. Si aparece el error #1060, ya estaba aplicada. Mientras no se aplique, los packs se
+  agregan al carro sin elegir aromas (como antes).
+- Se administra en la intranet → *Administrador de imágenes* → editar un producto de categoría Packs →
+  **Componentes con aroma** (ej: "Home spray 250 ml" tres veces para el Trío). Máximo 10 por pack.
+- En la tienda y en Ofertas, el botón del pack dice "Elegir aromas" y abre una ventana con un selector por
+  componente (lista común de aromas; se pueden repetir). El servidor valida los aromas al pagar, y quedan
+  en el título del ítem que se ve en Mercado Pago y en `orders.items_json` (cualquier pasarela).
+
 ## Actualizar la tienda más adelante
 1. `npm run build:hosting`
 2. Sube de nuevo el contenido de `deploy-hosting/` **sin borrar** la carpeta `uploads/productos` del hosting

@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { MAX_QTY_PER_LINE, type Product, type Variant } from '../data/catalog';
+import { MAX_QTY_PER_LINE, aromaSlots, type Product, type Variant } from '../data/catalog';
 import { CatalogService } from '../catalog/catalog.service';
 
 export interface CartItem {
@@ -8,6 +8,8 @@ export interface CartItem {
   productId: string;
   variantId: string;
   aroma: string | null;
+  /** Packs: un aroma por componente (mismo orden que product.aromaSlots). */
+  aromas?: string[] | null;
   qty: number;
 }
 
@@ -30,12 +32,18 @@ export class CartService {
 
   readonly isOpen = signal(false);
 
-  /** Líneas con datos del catálogo; descarta productos que ya no existen. */
+  /**
+   * Líneas con datos del catálogo. Descarta productos que ya no existen y packs cuyos
+   * aromas no calzan con sus componentes actuales (ej: carros guardados antes del cambio).
+   */
   readonly lines = computed<CartLineView[]>(() =>
     this.items().flatMap((item) => {
       const product = this.catalog.find(item.productId);
       const variant = product?.variants.find((v) => v.id === item.variantId);
-      return product && variant ? [{ ...item, product, variant, subtotal: variant.price * item.qty }] : [];
+      if (!product || !variant) return [];
+      const slots = aromaSlots(product);
+      if (slots.length > 0 && item.aromas?.length !== slots.length) return [];
+      return [{ ...item, aromas: slots.length > 0 ? item.aromas : null, product, variant, subtotal: variant.price * item.qty }];
     }),
   );
   readonly count = computed(() => this.lines().reduce((n, l) => n + l.qty, 0));
@@ -60,13 +68,22 @@ export class CartService {
   }
 
   add(productId: string, variantId: string, aroma: string | null, qty = 1): void {
-    const key = `${productId}|${variantId}|${aroma ?? ''}`;
+    this.addItem({ productId, variantId, aroma, aromas: null }, qty);
+  }
+
+  /** Agrega un pack con un aroma por componente. El mismo pack con otros aromas va en otra línea. */
+  addPack(productId: string, variantId: string, aromas: string[], qty = 1): void {
+    this.addItem({ productId, variantId, aroma: null, aromas: [...aromas] }, qty);
+  }
+
+  private addItem(item: Omit<CartItem, 'key' | 'qty'>, qty: number): void {
+    const key = [item.productId, item.variantId, item.aroma ?? '', ...(item.aromas ?? [])].join('|');
     this.items.update((list) => {
       const existing = list.find((i) => i.key === key);
       if (existing) {
         return list.map((i) => (i.key === key ? { ...i, qty: Math.min(MAX_QTY_PER_LINE, i.qty + qty) } : i));
       }
-      return [...list, { key, productId, variantId, aroma, qty: Math.min(MAX_QTY_PER_LINE, qty) }];
+      return [...list, { ...item, key, qty: Math.min(MAX_QTY_PER_LINE, qty) }];
     });
     this.isOpen.set(true);
   }
@@ -86,7 +103,8 @@ export class CartService {
 
   /** Líneas en el formato que espera /api/checkout (sin precios). */
   toCheckoutItems() {
-    return this.lines().map(({ productId, variantId, aroma, qty }) => ({ productId, variantId, aroma, qty }));
+    return this.lines().map(({ productId, variantId, aroma, aromas, qty }) =>
+      aromas ? { productId, variantId, aroma, aromas, qty } : { productId, variantId, aroma, qty });
   }
 
   private load(): CartItem[] {
@@ -94,7 +112,9 @@ export class CartService {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
       return Array.isArray(raw)
-        ? raw.filter((i): i is CartItem => typeof i?.key === 'string' && Number.isInteger(i?.qty) && i.qty > 0)
+        ? raw.filter((i): i is CartItem =>
+            typeof i?.key === 'string' && Number.isInteger(i?.qty) && i.qty > 0 &&
+            (i.aromas == null || (Array.isArray(i.aromas) && i.aromas.every((a: unknown) => typeof a === 'string'))))
         : [];
     } catch {
       return [];

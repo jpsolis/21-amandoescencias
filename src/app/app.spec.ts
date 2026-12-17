@@ -7,6 +7,8 @@ import { CATALOG_FIXTURE } from './testing/catalog.fixture';
 
 describe('HomePage', () => {
   beforeEach(async () => {
+    // Sin API en las pruebas: evita que el 404 de /api/catalog pise el catálogo de prueba.
+    spyOn(CatalogService.prototype, 'load').and.resolveTo();
     await TestBed.configureTestingModule({
       imports: [HomePage],
       providers: [provideZonelessChangeDetection(), provideRouter([])],

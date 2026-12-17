@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators, type FormControl } from '@angular/forms';
 import { Icon } from '../../components/icon';
-import { CATEGORIES, type Category, type Product } from '../../data/catalog';
+import { CATEGORIES, MAX_AROMA_SLOTS, type Category, type Product } from '../../data/catalog';
 import { AdminApi, ApiError } from '../admin-api.service';
 import { ACCEPTED_TYPES, prepareImage, slugify, uniqueSlug } from './image-utils';
 
@@ -47,6 +47,7 @@ export class ProductEditor implements OnInit {
   readonly closed = output<void>();
 
   protected readonly categories = CATEGORIES;
+  protected readonly maxSlots = MAX_AROMA_SLOTS;
   protected readonly accept = ACCEPTED_TYPES.join(',');
   protected readonly isNew = computed(() => !this.product());
   protected readonly image = signal<string | null>(null);
@@ -74,10 +75,16 @@ export class ProductEditor implements OnInit {
     active: [true],
     sortOrder: [0, [Validators.required, Validators.pattern(/^-?\d+$/)]],
     variants: this.fb.array<VariantForm>([]),
+    /** Packs: productos del pack que llevan aroma (el cliente elige uno por cada uno). */
+    aromaSlots: this.fb.array<FormControl<string>>([]),
   });
 
   get variants(): FormArray<VariantForm> {
     return this.form.controls.variants;
+  }
+
+  get aromaSlots(): FormArray<FormControl<string>> {
+    return this.form.controls.aromaSlots;
   }
 
   ngOnInit(): void {
@@ -95,6 +102,7 @@ export class ProductEditor implements OnInit {
       });
       this.form.controls.id.disable();
       p.variants.forEach((v) => this.variants.push(this.variantGroup(v.id, v.label, v.price, v.regularPrice ?? null)));
+      (p.aromaSlots ?? []).forEach((s) => this.addSlot(s));
       this.image.set(p.image ?? null);
     } else {
       this.addVariant();
@@ -145,6 +153,18 @@ export class ProductEditor implements OnInit {
     if (regularPrice != null && price != null && regularPrice <= price) return 'El precio normal debe ser mayor que el precio de venta.';
     if (g.controls.regularPrice.invalid) return 'El precio normal debe ser un número entero.';
     return '';
+  }
+
+  // ------------------------------------------------------------ componentes con aroma (packs)
+
+  protected addSlot(label = ''): void {
+    if (this.aromaSlots.length < MAX_AROMA_SLOTS) {
+      this.aromaSlots.push(this.fb.nonNullable.control(label, Validators.maxLength(40)));
+    }
+  }
+
+  protected removeSlot(index: number): void {
+    this.aromaSlots.removeAt(index);
   }
 
   // ------------------------------------------------------------ imagen
@@ -213,6 +233,7 @@ export class ProductEditor implements OnInit {
       category: raw.category,
       image: this.image(),
       aromaRequired: raw.aromaRequired,
+      aromaSlots: raw.category === 'packs' ? raw.aromaSlots.map((s) => s.trim()).filter(Boolean) : [],
       inStock: raw.inStock,
       active: raw.active,
       sortOrder: Number(raw.sortOrder),

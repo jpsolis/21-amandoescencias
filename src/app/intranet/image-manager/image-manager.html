@@ -79,7 +79,7 @@
                   <dl class="meta">
                     <div><dt>Formato</dt><dd>{{ formats(p) }}</dd></div>
                     <div><dt>Precio</dt><dd>{{ priceRange(p) }}</dd></div>
-                    <div><dt>Aroma</dt><dd>{{ p.aromaRequired ? 'A elección (' + aromaCount() + ')' : 'No aplica' }}</dd></div>
+                    <div><dt>Aroma</dt><dd>{{ p.aromaSlots?.length ? p.aromaSlots!.length + ' a elección (pack)' : p.aromaRequired ? 'A elección (' + aromaCount() + ')' : 'No aplica' }}</dd></div>
                   </dl>
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm edit" (click)="editing.set(p)" [attr.aria-label]="'Editar ' + p.name">

@@ -25,6 +25,11 @@ export interface Product {
   variants: Variant[];
   /** Si el cliente debe elegir aroma al agregar al carro. */
   aromaRequired: boolean;
+  /**
+   * Packs: componentes que llevan aroma (ej: ["Home spray 250 ml", "Vela aromática"]).
+   * Si hay alguno, el cliente elige un aroma por componente y se ignora aromaRequired.
+   */
+  aromaSlots?: string[];
   inStock: boolean;
   /** Solo en la intranet: los inactivos no se muestran en la tienda. */
   active?: boolean;
@@ -51,12 +56,20 @@ export const CATEGORIES: { id: Category; label: string }[] = [
 export const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
 
 export const MAX_QTY_PER_LINE = 20;
+export const MAX_AROMA_SLOTS = 10;
+
+/** Componentes con aroma del producto ([] si no es un pack con aromas a elección). */
+export function aromaSlots(product: Pick<Product, 'aromaSlots'>): string[] {
+  return product.aromaSlots ?? [];
+}
 
 /** Línea de carro tal como la envía el navegador (sin precios: el servidor los calcula). */
 export interface CartLineInput {
   productId: string;
   variantId: string;
   aroma?: string | null;
+  /** Packs: un aroma por componente, en el mismo orden que aromaSlots. */
+  aromas?: string[] | null;
   qty: number;
 }
 
@@ -64,6 +77,7 @@ export interface PricedLine {
   productId: string;
   variantId: string;
   aroma: string | null;
+  aromas: { component: string; aroma: string }[] | null;
   qty: number;
   title: string;
   unitPrice: number;
@@ -80,17 +94,29 @@ export function priceLine(line: CartLineInput, catalog: Catalog): PricedLine | s
   if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > MAX_QTY_PER_LINE) {
     return `Cantidad no válida para ${product.name}.`;
   }
+  const all = catalog.aromaGroups.flatMap((g) => g.aromas);
+  const slots = aromaSlots(product);
   let aroma: string | null = null;
-  if (product.aromaRequired) {
-    const aromas = catalog.aromaGroups.flatMap((g) => g.aromas);
-    if (!line.aroma || !aromas.includes(line.aroma)) return `Elige un aroma para ${product.name}.`;
+  let aromas: string[] | null = null;
+  if (slots.length > 0) {
+    const chosen = line.aromas;
+    if (!Array.isArray(chosen) || chosen.length !== slots.length) return `Elige los aromas de ${product.name}.`;
+    const bad = chosen.findIndex((a) => typeof a !== 'string' || !all.includes(a));
+    if (bad >= 0) return `Elige un aroma para "${slots[bad]}" (n.º ${bad + 1}) en ${product.name}.`;
+    aromas = [...chosen];
+  } else if (product.aromaRequired) {
+    if (!line.aroma || !all.includes(line.aroma)) return `Elige un aroma para ${product.name}.`;
     aroma = line.aroma;
   }
-  const title = [product.name, variant.label !== 'Pack' ? variant.label : null, aroma].filter(Boolean).join(' · ');
+  const picked = aromas;
+  const detail = picked ? slots.map((s, i) => `${s}: ${picked[i]}`).join(', ') : null;
+  let title = [product.name, variant.label !== 'Pack' ? variant.label : null, aroma, detail].filter(Boolean).join(' · ');
+  if (title.length > 250) title = title.slice(0, 249) + '…';
   return {
     productId: product.id,
     variantId: variant.id,
     aroma,
+    aromas: picked ? slots.map((component, i) => ({ component, aroma: picked[i] })) : null,
     qty: line.qty,
     title,
     unitPrice: variant.price,

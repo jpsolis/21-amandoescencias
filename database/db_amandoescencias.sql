@@ -27,6 +27,7 @@ CREATE TABLE `products` (
   `category`       ENUM('hogar','auto-viaje','refil-esencias','packs') NOT NULL,
   `image_url`      VARCHAR(300) NULL DEFAULT NULL COMMENT '/img/... (estática), /media/... (subida) o https://...',
   `aroma_required` TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = el cliente elige aroma',
+  `aroma_slots`    VARCHAR(1000) NULL DEFAULT NULL COMMENT 'Packs: JSON con los componentes que llevan aroma, ej: ["Home spray 250 ml","Vela aromática"]',
   `in_stock`       TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = agotado',
   `active`         TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = oculto en la tienda',
   `sort_order`     INT          NOT NULL DEFAULT 0 COMMENT 'Menor = aparece antes',
@@ -227,5 +228,11 @@ INSERT INTO `aromas` (`name`, `group_name`, `sort_order`) VALUES
   ('Chocolate Menta', 'Dulces', 250),
   ('Galletas', 'Dulces', 260),
   ('Chicle', 'Dulces', 270);
+
+-- Componentes con aroma de cada pack (el cliente elige un aroma por componente).
+UPDATE `products` SET `aroma_slots` = '["Home spray","Difusor de varillas","Aroma para auto"]' WHERE `id` = 'pack-aura-esencial';
+UPDATE `products` SET `aroma_slots` = '["Home spray 250 ml","Home spray 250 ml","Home spray 250 ml"]' WHERE `id` = 'pack-trio-aromas';
+UPDATE `products` SET `aroma_slots` = '["Home spray","Vela aromática","Difusor de varillas"]' WHERE `id` = 'pack-suspiro-esencias';
+UPDATE `products` SET `aroma_slots` = '["Home spray 500 ml","Vela aromática","Difusor ámbar"]' WHERE `id` = 'pack-pasion-olfativa';
 
 COMMIT;

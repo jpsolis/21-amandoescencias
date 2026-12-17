@@ -22,7 +22,7 @@ export const CATALOG_FIXTURE: Catalog = {
     },
     {
       id: 'pack-trio-aromas', name: 'Pack Trío de aromas', category: 'packs', description: 'Pack.', image: '/img/pack-trio.webp',
-      aromaRequired: false, inStock: true, variants: [{ id: 'pack', label: 'Pack', price: 24900, regularPrice: 29970 }],
+      aromaRequired: false, aromaSlots: ['Home spray 250 ml', 'Home spray 250 ml', 'Vela'], inStock: true, variants: [{ id: 'pack', label: 'Pack', price: 24900, regularPrice: 29970 }],
     },
     {
       id: 'oculto', name: 'Producto oculto', category: 'hogar', description: '', aromaRequired: false, inStock: true, active: false,

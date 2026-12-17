@@ -7,6 +7,8 @@ const CATEGORY_IDS = ['hogar', 'auto-viaje', 'refil-esencias', 'packs'];
 const MAX_QTY_PER_LINE = 20;
 const MAX_PRICE = 10000000;
 const SLUG_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+const MAX_AROMA_SLOTS = 10;
+const MAX_LINE_TITLE = 250;
 
 /** Catálogo con la misma forma que usa la página: { products: [...], aromaGroups: [...] }. */
 function load_catalog(bool $includeInactive = false): array
@@ -47,6 +49,7 @@ function load_catalog(bool $includeInactive = false): array
             'category'      => (string)$p['category'],
             'image'         => $p['image_url'] === null ? null : (string)$p['image_url'],
             'aromaRequired' => (int)$p['aroma_required'] === 1,
+            'aromaSlots'    => decode_aroma_slots($p['aroma_slots'] ?? null),
             'inStock'       => (int)$p['in_stock'] === 1,
             'active'        => (int)$p['active'] === 1,
             'sortOrder'     => (int)$p['sort_order'],
@@ -55,6 +58,26 @@ function load_catalog(bool $includeInactive = false): array
     }
 
     return ['products' => $list, 'aromaGroups' => $groups];
+}
+
+/** Componentes con aroma de un pack (columna JSON aroma_slots); [] si no tiene. */
+function decode_aroma_slots($raw): array
+{
+    if (!is_string($raw) || $raw === '') {
+        return [];
+    }
+    $list = json_decode($raw, true);
+    return is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
+}
+
+/** ¿Ya se aplicó la migración database/2026-12-16_aromas_por_pack.sql? */
+function has_aroma_slots_column(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (bool)db()->query("SHOW COLUMNS FROM products LIKE 'aroma_slots'")->fetch();
+    }
+    return $has;
 }
 
 /**
@@ -91,26 +114,51 @@ function price_line(array $line, array $catalog)
     if (!is_int($qty) || $qty < 1 || $qty > MAX_QTY_PER_LINE) {
         return 'Cantidad no válida para ' . $product['name'] . '.';
     }
+    $all = [];
+    foreach ($catalog['aromaGroups'] as $g) {
+        $all = array_merge($all, $g['aromas']);
+    }
     $aroma = null;
-    if ($product['aromaRequired']) {
-        $all = [];
-        foreach ($catalog['aromaGroups'] as $g) {
-            $all = array_merge($all, $g['aromas']);
+    $aromas = null;
+    $slots = $product['aromaSlots'] ?? [];
+    if (count($slots) > 0) {
+        // Pack: un aroma (de la lista común) por cada componente, en el mismo orden.
+        $chosen = $line['aromas'] ?? null;
+        if (!is_array($chosen) || count($chosen) !== count($slots)) {
+            return 'Elige los aromas de ' . $product['name'] . '.';
         }
-        if (!is_string($line['aroma']) || !in_array($line['aroma'], $all, true)) {
+        $aromas = [];
+        foreach (array_values($chosen) as $i => $a) {
+            if (!is_string($a) || !in_array($a, $all, true)) {
+                return 'Elige un aroma para "' . $slots[$i] . '" (n.º ' . ($i + 1) . ') en ' . $product['name'] . '.';
+            }
+            $aromas[] = $a;
+        }
+    } elseif ($product['aromaRequired']) {
+        if (!is_string($line['aroma'] ?? null) || !in_array($line['aroma'], $all, true)) {
             return 'Elige un aroma para ' . $product['name'] . '.';
         }
         $aroma = $line['aroma'];
     }
+    $detail = $aromas === null ? null : implode(', ', array_map(function (string $slot, string $a): string {
+        return $slot . ': ' . $a;
+    }, $slots, $aromas));
     $title = implode(' · ', array_values(array_filter([
         $product['name'],
         $variant['label'] !== 'Pack' ? $variant['label'] : null,
         $aroma,
+        $detail,
     ])));
+    if (mb_strlen($title, 'UTF-8') > MAX_LINE_TITLE) {
+        $title = mb_substr($title, 0, MAX_LINE_TITLE - 1, 'UTF-8') . '…';
+    }
     return [
         'productId' => $product['id'],
         'variantId' => $variant['id'],
         'aroma'     => $aroma,
+        'aromas'    => $aromas === null ? null : array_map(function (string $slot, string $a): array {
+            return ['component' => $slot, 'aroma' => $a];
+        }, $slots, $aromas),
         'qty'       => $qty,
         'title'     => $title,
         'unitPrice' => $variant['price'],
@@ -179,6 +227,21 @@ function parse_product($raw)
         $variants[] = ['id' => $vid, 'label' => $label, 'price' => $price, 'regularPrice' => $regular];
     }
 
+    $rawSlots = isset($r['aromaSlots']) && is_array($r['aromaSlots']) ? $r['aromaSlots'] : [];
+    $slots = [];
+    foreach ($rawSlots as $slot) {
+        $slot = clean($slot, 40);
+        if ($slot !== '') {
+            $slots[] = $slot;
+        }
+    }
+    if (count($slots) > MAX_AROMA_SLOTS) {
+        return 'Máximo ' . MAX_AROMA_SLOTS . ' componentes con aroma por pack.';
+    }
+    if (count($slots) > 0 && !has_aroma_slots_column()) {
+        return 'Falta preparar la base de datos: aplica database/2026-12-16_aromas_por_pack.sql en phpMyAdmin.';
+    }
+
     return [
         'id'            => $id,
         'name'          => $name,
@@ -186,7 +249,8 @@ function parse_product($raw)
         'category'      => $category,
         'image'         => $image,
         'variants'      => $variants,
-        'aromaRequired' => ($r['aromaRequired'] ?? false) === true,
+        'aromaRequired' => ($r['aromaRequired'] ?? false) === true && count($slots) === 0,
+        'aromaSlots'    => $slots,
         'inStock'       => ($r['inStock'] ?? false) === true,
         'active'        => ($r['active'] ?? true) !== false,
         'sortOrder'     => $sortOrder,
@@ -290,6 +354,12 @@ function save_product(array $p, bool $isNew): void
                    active = ?, sort_order = ?, updated_at = ? WHERE id = ?'
             );
             $st->execute([$p['name'], $p['description'], $p['category'], $p['image'], (int)$p['aromaRequired'], (int)$p['inStock'], (int)$p['active'], $p['sortOrder'], $now, $p['id']]);
+        }
+        if (has_aroma_slots_column()) {
+            $pdo->prepare('UPDATE products SET aroma_slots = ? WHERE id = ?')->execute([
+                $p['aromaSlots'] ? json_encode($p['aromaSlots'], JSON_UNESCAPED_UNICODE) : null,
+                $p['id'],
+            ]);
         }
         $pdo->prepare('DELETE FROM product_variants WHERE product_id = ?')->execute([$p['id']]);
         $ins = $pdo->prepare('INSERT INTO product_variants (product_id, id, label, price, regular_price, sort_order) VALUES (?, ?, ?, ?, ?, ?)');

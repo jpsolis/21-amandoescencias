@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { Icon } from './icon';
-import { CATEGORIES, type Product } from '../data/catalog';
+import { CATEGORIES, aromaSlots, type Product } from '../data/catalog';
 import { CatalogService } from '../catalog/catalog.service';
 import { CartService, clp } from '../cart/cart.service';
+import { PackPicker } from '../cart/pack-picker.service';
 
-/** Tarjeta de producto: elige formato y aroma, y agrega al carro. */
+/** Tarjeta de producto: elige formato y aroma, y agrega al carro (los packs abren el selector de aromas). */
 @Component({
   selector: 'app-product-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,6 +16,7 @@ import { CartService, clp } from '../cart/cart.service';
 })
 export class ProductCard {
   private readonly cart = inject(CartService);
+  private readonly picker = inject(PackPicker);
   readonly product = input.required<Product>();
 
   protected readonly aromaGroups = inject(CatalogService).aromaGroups;
@@ -32,8 +34,15 @@ export class ProductCard {
     return r ? clp.format(r) : null;
   });
 
+  /** Pack con aromas a elección: el botón abre la ventana para elegirlos. */
+  protected readonly isPack = computed(() => aromaSlots(this.product()).length > 0);
+
   protected add(): void {
     const p = this.product();
+    if (this.isPack()) {
+      this.picker.open(p);
+      return;
+    }
     if (p.aromaRequired && !this.aroma()) {
       this.showError.set(true);
       return;

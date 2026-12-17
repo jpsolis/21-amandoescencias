@@ -29,6 +29,25 @@ describe('priceLine (validación de precios del servidor)', () => {
     expect(priceLine({ productId: 'oculto', variantId: 'u', qty: 1 }, C)).toContain('no encontrado');
   });
 
+  it('en packs con componentes exige un aroma válido por componente y los lista en el título', () => {
+    const line = priceLine({ productId: 'pack-trio-aromas', variantId: 'pack', aromas: ['Lavanda', 'Lavanda', 'Peonías'], qty: 1 }, C);
+    expect(typeof line).toBe('object');
+    if (typeof line === 'object') {
+      expect(line.unitPrice).toBe(24900);
+      expect(line.aroma).toBeNull();
+      expect(line.aromas).toEqual([
+        { component: 'Home spray 250 ml', aroma: 'Lavanda' },
+        { component: 'Home spray 250 ml', aroma: 'Lavanda' },
+        { component: 'Vela', aroma: 'Peonías' },
+      ]);
+      expect(line.title).toBe('Pack Trío de aromas · Home spray 250 ml: Lavanda, Home spray 250 ml: Lavanda, Vela: Peonías');
+    }
+    expect(priceLine({ productId: 'pack-trio-aromas', variantId: 'pack', qty: 1 }, C)).toContain('Elige los aromas');
+    expect(priceLine({ productId: 'pack-trio-aromas', variantId: 'pack', aromas: ['Lavanda', 'Lavanda'], qty: 1 }, C)).toContain('Elige los aromas');
+    expect(priceLine({ productId: 'pack-trio-aromas', variantId: 'pack', aromas: ['Lavanda', 'Inventado', 'Lavanda'], qty: 1 }, C))
+      .toContain('"Home spray 250 ml"');
+  });
+
   it('usa el precio de oferta en los packs y no pide aroma', () => {
     const line = priceLine({ productId: 'pack-aura-esencial', variantId: 'pack', aroma: 'Lavanda', qty: 1 }, C);
     expect(typeof line === 'object' && line.unitPrice).toBe(25900);
@@ -66,7 +85,23 @@ describe('CartService', () => {
   });
 
   it('envía al servidor solo ids, aroma y cantidad (sin precios)', () => {
-    cart.add('pack-trio-aromas', 'pack', null, 2);
-    expect(cart.toCheckoutItems()).toEqual([{ productId: 'pack-trio-aromas', variantId: 'pack', aroma: null, qty: 2 }]);
+    cart.add('pack-aura-esencial', 'pack', null, 2);
+    expect(cart.toCheckoutItems()).toEqual([{ productId: 'pack-aura-esencial', variantId: 'pack', aroma: null, qty: 2 }]);
+  });
+
+  it('guarda los aromas de cada pack: mismos aromas suman, distintos van en otra línea', () => {
+    cart.addPack('pack-trio-aromas', 'pack', ['Lavanda', 'Peonías', 'Lavanda']);
+    cart.addPack('pack-trio-aromas', 'pack', ['Lavanda', 'Peonías', 'Lavanda']);
+    cart.addPack('pack-trio-aromas', 'pack', ['Peonías', 'Peonías', 'Peonías']);
+    expect(cart.lines().length).toBe(2);
+    expect(cart.count()).toBe(3);
+    expect(cart.toCheckoutItems()[0]).toEqual({
+      productId: 'pack-trio-aromas', variantId: 'pack', aroma: null, aromas: ['Lavanda', 'Peonías', 'Lavanda'], qty: 2,
+    });
+  });
+
+  it('descarta packs guardados sin aromas (carros anteriores al cambio)', () => {
+    cart.add('pack-trio-aromas', 'pack', null);
+    expect(cart.lines().length).toBe(0);
   });
 });
