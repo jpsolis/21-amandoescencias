@@ -66,8 +66,14 @@
       </ul>
 
       <footer class="summary">
-        <p class="total"><span>Subtotal</span><strong>{{ totalLabel() }}</strong></p>
-        <p class="ship"><app-icon name="truck" /> Envío por pagar al recibir, o retiro gratis en Machalí.</p>
+        <p class="total"><span>Subtotal</span><strong>{{ productsLabel() }}</strong></p>
+        <p class="ship"><app-icon name="truck" />
+          @if (localDelivery().length) {
+            Envío por pagar, despacho en Rancagua o Machalí con recargo, o retiro gratis en Machalí.
+          } @else {
+            Envío por pagar al recibir, o retiro gratis en Machalí.
+          }
+        </p>
         <button type="button" class="btn btn-primary btn-block" [disabled]="cart.hasUnavailable()" (click)="view.set('checkout')">
           Continuar con la compra
         </button>
@@ -100,13 +106,19 @@
               <input type="radio" formControlName="delivery" value="envio" />
               <span><strong>Envío a domicilio</strong> Por pagar al recibir (Starken o Chilexpress)</span>
             </label>
+            @if (localDelivery().length) {
+              <label class="option">
+                <input type="radio" formControlName="delivery" value="local" />
+                <span><strong>Despacho en Rancagua o Machalí</strong> {{ localHint() }}. Coordinamos la entrega por WhatsApp</span>
+              </label>
+            }
             <label class="option">
               <input type="radio" formControlName="delivery" value="retiro" />
               <span><strong>Retiro en Machalí</strong> Gratis, coordinamos por WhatsApp</span>
             </label>
           </fieldset>
 
-          @if (form.controls.delivery.value === 'envio') {
+          @if (delivery() === 'envio') {
             <div class="field">
               <label for="co-rut">RUT <span aria-hidden="true">*</span></label>
               <input id="co-rut" formControlName="rut" autocomplete="off" autocapitalize="characters" spellcheck="false"
@@ -129,6 +141,19 @@
                      [attr.aria-invalid]="invalid('comuna')" aria-describedby="co-comuna-err" />
               @if (invalid('comuna')) { <p class="error" id="co-comuna-err">Ingresa tu comuna.</p> }
             </div>
+          } @else if (delivery() === 'local') {
+            <fieldset class="delivery" aria-describedby="co-comuna-err">
+              <legend>Comuna de despacho <span aria-hidden="true">*</span></legend>
+              @for (d of localDelivery(); track d.comuna; let first = $first) {
+                <label class="option">
+                  <input type="radio" formControlName="comuna" [value]="d.comuna" [attr.id]="first ? 'co-comuna' : null" />
+                  <span><strong>{{ d.comuna }}</strong> + {{ fmt(d.fee) }}</span>
+                </label>
+              }
+              @if (invalid('comuna')) { <p class="error" id="co-comuna-err">Elige tu comuna.</p> }
+            </fieldset>
+          }
+          @if (delivery() !== 'retiro') {
             <div class="field">
               <label for="co-address">Dirección <span aria-hidden="true">*</span></label>
               <input id="co-address" formControlName="address" autocomplete="street-address" placeholder="Calle, número, depto." required
@@ -158,7 +183,19 @@
         </div>
 
         <footer class="summary">
-          <p class="total"><span>Total productos</span><strong>{{ totalLabel() }}</strong></p>
+          @if (delivery() === 'local') {
+            <div class="breakdown">
+              <p><span>Productos</span><span>{{ productsLabel() }}</span></p>
+              @if (localChoice(); as d) {
+                <p><span>Despacho a {{ d.comuna }}</span><span>{{ fmt(d.fee) }}</span></p>
+              } @else {
+                <p><span>Despacho</span><span>Elige tu comuna</span></p>
+              }
+            </div>
+            <p class="total" aria-live="polite"><span>Total a pagar</span><strong>{{ totalLabel() }}</strong></p>
+          } @else {
+            <p class="total"><span>Total productos</span><strong>{{ totalLabel() }}</strong></p>
+          }
           @if (submitError()) {
             <p class="error submit-error" role="alert">{{ submitError() }}</p>
           }

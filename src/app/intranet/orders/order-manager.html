@@ -57,7 +57,7 @@
                 <div class="badges">
                   <span class="tag" [class.tag-warn]="o.status === 'amount_mismatch'"
                         [class.tag-muted]="o.status !== 'approved' && o.status !== 'amount_mismatch'">{{ statusLabel[o.status] }}</span>
-                  <span class="tag tag-warn">{{ o.delivery === 'envio' ? 'Envío a domicilio' : 'Retiro en Machalí' }}</span>
+                  <span class="tag tag-warn">{{ deliveryLabel[o.delivery] }}</span>
                 </div>
               </header>
 
@@ -70,8 +70,8 @@
                   <p><a [href]="'mailto:' + o.email">{{ o.email }}</a></p>
                 </section>
                 <section class="address">
-                  <h3>{{ o.delivery === 'envio' ? 'Dirección de envío' : 'Entrega' }}</h3>
-                  @if (o.delivery === 'envio') {
+                  <h3>{{ o.delivery === 'retiro' ? 'Entrega' : 'Dirección de envío' }}</h3>
+                  @if (o.delivery !== 'retiro') {
                     <p><strong>{{ o.address }}</strong></p>
                     <p>{{ o.comuna }}, {{ o.region }}</p>
                   } @else {
@@ -92,6 +92,9 @@
                         </span>
                         <span class="num">{{ fmt(item.subtotal) }}</span>
                       </li>
+                    }
+                    @if (o.deliveryFee) {
+                      <li class="fee"><span>Despacho a {{ o.comuna }}</span><span class="num">{{ fmt(o.deliveryFee) }}</span></li>
                     }
                   </ul>
                   <p class="total">

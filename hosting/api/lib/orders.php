@@ -115,6 +115,7 @@ function order_for_admin(array $o): array
         'email'        => $o['email'],
         'phone'        => $o['phone'],
         'delivery'     => $o['delivery_method'],
+        'deliveryFee'  => (int)($o['delivery_fee'] ?? 0),
         'address'      => (string)($o['address'] ?? ''),
         'comuna'       => (string)($o['comuna'] ?? ''),
         'region'       => (string)($o['region'] ?? ''),
@@ -257,7 +258,12 @@ function order_email(array $order): array
     $money = function (int $n): string {
         return '$' . number_format($n, 0, ',', '.');
     };
-    $kind = ['envio' => 'envío a domicilio', 'retiro' => 'retiro en Machalí', 'curso' => 'inscripción a curso'][$o['delivery']] ?? '';
+    $kind = [
+        'envio'  => 'envío a domicilio',
+        'local'  => 'despacho en ' . $o['comuna'],
+        'retiro' => 'retiro en Machalí',
+        'curso'  => 'inscripción a curso',
+    ][$o['delivery']] ?? '';
     $test = provider_is_test((string)$order['payment_provider']) ? '[PRUEBA] ' : '';
     $paidAt = (new DateTimeImmutable((string)$order['updated_at'], new DateTimeZone('UTC')))
         ->setTimezone(new DateTimeZone('America/Santiago'))->format('d-m-Y H:i');
@@ -277,13 +283,16 @@ function order_email(array $order): array
             $lines[] = '    ' . $aroma;
         }
     }
+    if ($o['deliveryFee'] > 0) {
+        $lines[] = '- Despacho a ' . $o['comuna'] . ': ' . $money($o['deliveryFee']);
+    }
     $lines[] = 'Total: ' . $money($o['total']) . ($o['delivery'] === 'envio' ? ' (envío por pagar)' : '');
     array_push($lines, '', 'CLIENTE', $o['name']);
     if ($o['rut'] !== '') {
         $lines[] = 'RUT: ' . $o['rut'];
     }
     array_push($lines, 'Teléfono: ' . $o['phone'], 'Correo: ' . $o['email']);
-    if ($o['delivery'] === 'envio') {
+    if (in_array($o['delivery'], ['envio', 'local'], true)) {
         array_push($lines, '', 'DIRECCIÓN DE ENVÍO', $o['address'], $o['comuna'] . ', ' . $o['region']);
     }
     if ($o['notes'] !== '') {

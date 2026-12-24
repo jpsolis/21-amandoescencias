@@ -32,6 +32,12 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   error: 'Error en el pago',
 };
 
+const DELIVERY_LABEL: Record<ShopOrder['delivery'], string> = {
+  envio: 'Envío a domicilio',
+  local: 'Despacho Rancagua/Machalí',
+  retiro: 'Retiro en Machalí',
+};
+
 const dateFmt = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' });
 
 /** Pedidos de la tienda: datos para el despacho, estado del pago y marca de despachado. */
@@ -62,6 +68,7 @@ export class OrderManager implements OnInit {
   protected readonly saving = signal<string | null>(null);
 
   protected readonly statusLabel = STATUS_LABEL;
+  protected readonly deliveryLabel = DELIVERY_LABEL;
   protected readonly fmt = (n: number) => clp.format(n);
   protected readonly date = (iso: string) => dateFmt.format(new Date(iso));
   protected readonly rut = formatRut;

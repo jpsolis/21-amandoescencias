@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
 import { Icon } from './icon';
 import { CartService, clp } from '../cart/cart.service';
@@ -7,15 +8,18 @@ import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
 import { formatRut, isValidRut } from '../data/rut';
 import {
   PROVIDER_HINTS,
-  fetchPaymentProviders,
+  fetchPaymentInfo,
   gatewayName,
   goToGateway,
   type CheckoutResponse,
+  type LocalDelivery,
   type PaymentProvider,
   type ProviderId,
 } from '../cart/gateway';
 
 type View = 'cart' | 'checkout';
+/** envio = courier por pagar; local = despacho propio con recargo; retiro = gratis en Machalí. */
+type Delivery = 'envio' | 'local' | 'retiro';
 
 const rutValidator = (c: AbstractControl<string>): ValidationErrors | null => (isValidRut(c.value) ? null : { rut: true });
 
@@ -38,7 +42,8 @@ export class CartDrawer {
   protected readonly submitted = signal(false);
   protected readonly regions = REGIONS;
   protected readonly maxQty = MAX_QTY_PER_LINE;
-  protected readonly totalLabel = computed(() => clp.format(this.cart.total()));
+  /** Suma de los productos, sin despacho. */
+  protected readonly productsLabel = computed(() => clp.format(this.cart.total()));
   protected readonly fmt = (n: number) => clp.format(n);
   /** Pasarelas disponibles y la elegida por el comprador. */
   protected readonly providers = signal<PaymentProvider[]>([]);
@@ -54,13 +59,27 @@ export class CartDrawer {
     name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
     phone: ['', [Validators.required, Validators.pattern(/^[+\d\s()-]{8,20}$/)]],
-    delivery: ['envio' as 'envio' | 'retiro', Validators.required],
+    delivery: ['envio' as Delivery, Validators.required],
     rut: [''],
     region: [''],
     comuna: [''],
     address: [''],
     notes: ['', Validators.maxLength(500)],
   });
+
+  /** Comunas con despacho propio; vacío = la opción no se ofrece. */
+  protected readonly localDelivery = signal<LocalDelivery[]>([]);
+  protected readonly localHint = computed(() =>
+    this.localDelivery().map((d) => `${d.comuna} ${clp.format(d.fee)}`).join(' · '),
+  );
+  protected readonly delivery = toSignal(this.form.controls.delivery.valueChanges, { initialValue: 'envio' as Delivery });
+  private readonly comuna = toSignal(this.form.controls.comuna.valueChanges, { initialValue: '' });
+  /** Comuna elegida para el despacho propio (null si no aplica o falta elegirla). */
+  protected readonly localChoice = computed(() =>
+    this.delivery() === 'local' ? (this.localDelivery().find((d) => d.comuna === this.comuna()) ?? null) : null,
+  );
+  /** Lo que se cobra: productos + recargo. El servidor lo vuelve a calcular. */
+  protected readonly totalLabel = computed(() => clp.format(this.cart.total() + (this.localChoice()?.fee ?? 0)));
 
   constructor() {
     // Abre/cierra el <dialog> según el estado del carro.
@@ -74,17 +93,17 @@ export class CartDrawer {
       }
     });
 
-    // RUT, región, comuna y dirección solo son obligatorias con envío a domicilio.
-    this.form.controls.delivery.valueChanges.subscribe((d) => this.toggleAddress(d === 'envio'));
-    this.toggleAddress(true);
+    this.form.controls.delivery.valueChanges.subscribe((d) => this.onDelivery(d));
+    this.onDelivery('envio');
 
     afterNextRender(() => void this.loadPaymentInfo());
   }
 
   /** Sin conexión, la lista queda vacía y los textos quedan genéricos. */
   private async loadPaymentInfo(): Promise<void> {
-    const list = await fetchPaymentProviders();
+    const { providers: list, localDelivery } = await fetchPaymentInfo();
     this.providers.set(list);
+    this.localDelivery.set(localDelivery);
     if (list.length) this.selectedProvider.set(list[0].id);
   }
 
@@ -152,10 +171,15 @@ export class CartDrawer {
     }
   }
 
-  private toggleAddress(required: boolean): void {
+  /** RUT y región: solo con envío por courier. Comuna y dirección: también con despacho propio. */
+  private onDelivery(delivery: Delivery): void {
     const { rut, region, comuna, address } = this.form.controls;
-    rut.setValidators(required ? [Validators.required, rutValidator] : []);
-    region.setValidators(required ? [Validators.required] : []);
+    const courier = delivery === 'envio';
+    const required = delivery !== 'retiro';
+    // Una comuna escrita para el courier no sirve si no tiene despacho propio.
+    if (delivery === 'local' && !this.localDelivery().some((d) => d.comuna === comuna.value)) comuna.reset();
+    rut.setValidators(courier ? [Validators.required, rutValidator] : []);
+    region.setValidators(courier ? [Validators.required] : []);
     comuna.setValidators(required ? [Validators.required, Validators.minLength(2), Validators.maxLength(60)] : []);
     address.setValidators(required ? [Validators.required, Validators.minLength(5), Validators.maxLength(160)] : []);
     [rut, region, comuna, address].forEach((c) => c.updateValueAndValidity({ emitEvent: false }));

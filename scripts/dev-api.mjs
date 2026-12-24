@@ -131,6 +131,10 @@ if (!sql(`SHOW COLUMNS FROM orders LIKE 'dispatched_at'`, DB_NAME).includes('dis
   sql(readFileSync(join(root, 'database/2026-12-19_despacho_pedidos.sql'), 'utf8'), DB_NAME);
   console.log('Migración del despacho de pedidos aplicada a la base local.');
 }
+if (!sql(`SHOW COLUMNS FROM orders LIKE 'delivery_fee'`, DB_NAME).includes('delivery_fee')) {
+  sql(readFileSync(join(root, 'database/2026-12-24_despacho_local.sql'), 'utf8'), DB_NAME);
+  console.log('Migración del despacho en Rancagua y Machalí aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {

@@ -18,7 +18,10 @@ export interface ShopOrder {
   rut: string;
   email: string;
   phone: string;
-  delivery: 'envio' | 'retiro';
+  /** envio = courier por pagar; local = despacho propio en Rancagua o Machalí. */
+  delivery: 'envio' | 'local' | 'retiro';
+  /** Recargo del despacho propio (0 en los demás), incluido en total. */
+  deliveryFee: number;
   address: string;
   comuna: string;
   region: string;

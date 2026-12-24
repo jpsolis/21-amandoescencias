@@ -10,7 +10,10 @@ interface OrderInfo {
   status: 'pending' | 'approved' | 'in_process' | 'rejected' | 'cancelled' | 'refunded' | 'amount_mismatch' | 'error';
   total: number;
   /** 'curso' = inscripción a un curso (no usa el carro). */
-  delivery: 'envio' | 'retiro' | 'curso';
+  delivery: 'envio' | 'local' | 'retiro' | 'curso';
+  /** Despacho propio: comuna y recargo (incluido en total). */
+  comuna?: string;
+  deliveryFee?: number;
   items: { title: string; qty: number }[];
   /** Datos del pago para el comprobante (solo compras aprobadas). */
   payment?: {
@@ -51,6 +54,7 @@ export class PaymentResult {
   protected readonly order = signal<OrderInfo | null>(null);
   protected readonly shortId = computed(() => this.order()?.number ?? this.order()?.id.slice(0, 8).toUpperCase() ?? '');
   protected readonly total = computed(() => clp.format(this.order()?.total ?? 0));
+  protected readonly deliveryFee = computed(() => clp.format(this.order()?.deliveryFee ?? 0));
   protected readonly commerce = BUSINESS.name;
   protected readonly payment = computed(() => this.order()?.payment ?? null);
   protected readonly isCourse = computed(() => this.order()?.delivery === 'curso');

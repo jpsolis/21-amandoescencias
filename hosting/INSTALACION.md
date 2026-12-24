@@ -145,6 +145,17 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - Con "Envío a domicilio", el formulario exige RUT (con dígito verificador válido), región, comuna y
   dirección. Con "Retiro en Machalí" no se piden ni se guarda el RUT.
 
+## Despacho en Rancagua y Machalí (con recargo)
+- **Actualizar la base de datos una sola vez, antes de subir esta versión** (si se creó antes del 24-12-2026):
+  en phpMyAdmin → base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar
+  `database/2026-12-24_despacho_local.sql`. Agrega `delivery_fee` a `orders` y el tipo de entrega `local`.
+  No borra datos. Si aparece el error #1060, ya estaba aplicada. Mientras no se aplique, la tienda vende
+  igual, pero la opción no aparece en el formulario de compra.
+- Recargo fijo por pedido: Rancagua $3.000, Machalí $2.000. Se cambia en `LOCAL_DELIVERY_FEES`
+  (`api/lib/shop.php`); el formulario toma los valores del servidor.
+- Pide comuna y dirección (sin RUT). El recargo se suma al total cobrado y se ve en la confirmación, en
+  Pedidos y en el correo de aviso. En Mercado Pago aparece como una línea aparte.
+
 ## Pedidos y correo de aviso
 - **Actualizar la base de datos una sola vez** (si se creó antes del 19-12-2026): en phpMyAdmin →
   base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-19_despacho_pedidos.sql`.

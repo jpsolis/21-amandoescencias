@@ -23,16 +23,30 @@ export interface CheckoutResponse {
   error?: string;
 }
 
-/** Pasarelas disponibles; lista vacía si no se pudo consultar. */
-export async function fetchPaymentProviders(): Promise<PaymentProvider[]> {
+/** Comuna con despacho propio y su recargo por pedido (los define el servidor). */
+export interface LocalDelivery {
+  comuna: string;
+  fee: number;
+}
+
+/** Pasarelas y despacho propio disponibles; listas vacías si no se pudo consultar. */
+export async function fetchPaymentInfo(): Promise<{ providers: PaymentProvider[]; localDelivery: LocalDelivery[] }> {
   try {
     const res = await fetch('/api/payment-info');
-    if (!res.ok) return [];
-    const info = (await res.json()) as { providers?: PaymentProvider[] };
-    return (info.providers ?? []).filter((p) => p.id in PROVIDER_HINTS);
+    if (!res.ok) return { providers: [], localDelivery: [] };
+    const info = (await res.json()) as { providers?: PaymentProvider[]; localDelivery?: LocalDelivery[] };
+    return {
+      providers: (info.providers ?? []).filter((p) => p.id in PROVIDER_HINTS),
+      localDelivery: info.localDelivery ?? [],
+    };
   } catch {
-    return [];
+    return { providers: [], localDelivery: [] };
   }
+}
+
+/** Solo las pasarelas (inscripción a cursos). */
+export async function fetchPaymentProviders(): Promise<PaymentProvider[]> {
+  return (await fetchPaymentInfo()).providers;
 }
 
 /** "Serás redirigido a …" según la pasarela elegida. */

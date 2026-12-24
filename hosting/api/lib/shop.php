@@ -18,6 +18,9 @@ const REGIONS = [
     "Libertador General Bernardo O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos',
     'Aysén', 'Magallanes',
 ];
+/** Despacho propio: recargo fijo por pedido según la comuna (CLP). El navegador lo recibe por /api/payment-info. */
+const LOCAL_DELIVERY_FEES = ['Rancagua' => 3000, 'Machalí' => 2000];
+const LOCAL_DELIVERY_REGION = "Libertador General Bernardo O'Higgins";
 const PAYMENT_PROVIDERS = [
     'transbank'   => 'Webpay',
     'mercadopago' => 'Mercado Pago',
@@ -58,6 +61,8 @@ function shop_payment_info(): Response
     $first = $providers[0] ?? null;
     return json_out([
         'providers' => $providers,
+        // Comunas con despacho propio y su recargo; vacío si falta la migración (la opción no se muestra).
+        'localDelivery' => has_local_delivery() ? local_delivery_options() : [],
         // Campos de la versión anterior (una sola pasarela).
         'provider'  => $first['id'] ?? null,
         'label'     => $first['label'] ?? '',
@@ -108,7 +113,6 @@ function shop_checkout(): Response
         }
         $lines[] = $priced;
     }
-    $total = (int)array_sum(array_column($lines, 'subtotal'));
 
     // 2. Datos del cliente.
     $c = is_array($body['customer'] ?? null) ? $body['customer'] : [];
@@ -117,7 +121,7 @@ function shop_checkout(): Response
         'email'    => mb_strtolower(clean($c['email'] ?? null, 120), 'UTF-8'),
         'phone'    => clean($c['phone'] ?? null, 20),
         'rut'      => clean($c['rut'] ?? null, 20),
-        'delivery' => ($c['delivery'] ?? '') === 'retiro' ? 'retiro' : 'envio',
+        'delivery' => in_array($c['delivery'] ?? '', ['retiro', 'local'], true) ? $c['delivery'] : 'envio',
         'region'   => clean($c['region'] ?? null, 60),
         'comuna'   => clean($c['comuna'] ?? null, 60),
         'address'  => clean($c['address'] ?? null, 160),
@@ -127,6 +131,13 @@ function shop_checkout(): Response
     if ($invalid !== null) {
         return json_out(['error' => $invalid], 400);
     }
+    // Total a cobrar: productos + recargo del despacho propio (siempre calculado aquí, según la comuna).
+    $deliveryFee = 0;
+    if ($customer['delivery'] === 'local') {
+        $deliveryFee = LOCAL_DELIVERY_FEES[$customer['comuna']];
+        $customer['region'] = LOCAL_DELIVERY_REGION;
+    }
+    $total = (int)array_sum(array_column($lines, 'subtotal')) + $deliveryFee;
     // El RUT solo se pide (y se guarda) para envío a domicilio.
     $rut = $customer['delivery'] === 'envio' ? normalize_rut($customer['rut']) : null;
     $notes = $customer['notes'];
@@ -151,12 +162,24 @@ function shop_checkout(): Response
     if ($rut !== null && $hasRut) {
         db()->prepare('UPDATE orders SET rut = ? WHERE id = ?')->execute([$rut, $orderId]);
     }
+    if ($deliveryFee > 0) {
+        db()->prepare('UPDATE orders SET delivery_fee = ? WHERE id = ?')->execute([$deliveryFee, $orderId]);
+    }
     $order = get_order($orderId);
 
     // 4. Crear el pago en la pasarela elegida.
-    return $provider === 'mercadopago'
-        ? mp_create_payment($orderId, $lines, $customer)
-        : tbk_create_payment($orderId, (int)$order['order_number'], $total);
+    if ($provider === 'mercadopago') {
+        // Mercado Pago cobra la suma de las líneas: el recargo va como una línea más.
+        $mpLines = $deliveryFee === 0 ? $lines : array_merge($lines, [[
+            'productId' => 'despacho',
+            'variantId' => 'local',
+            'title'     => 'Despacho a ' . $customer['comuna'],
+            'qty'       => 1,
+            'unitPrice' => $deliveryFee,
+        ]]);
+        return mp_create_payment($orderId, $mpLines, $customer);
+    }
+    return tbk_create_payment($orderId, (int)$order['order_number'], $total);
 }
 
 function validate_customer(array $c): ?string
@@ -184,7 +207,38 @@ function validate_customer(array $c): ?string
             return 'Ingresa tu dirección de despacho.';
         }
     }
+    if ($c['delivery'] === 'local') {
+        if (!has_local_delivery()) {
+            return 'El despacho en Rancagua y Machalí no está disponible. Elige otra forma de entrega.';
+        }
+        if (!isset(LOCAL_DELIVERY_FEES[$c['comuna']])) {
+            return 'Elige la comuna de despacho: Rancagua o Machalí.';
+        }
+        if (mb_strlen($c['address']) < 5) {
+            return 'Ingresa tu dirección de despacho.';
+        }
+    }
     return null;
+}
+
+/** @return array<int, array{comuna:string, fee:int}> */
+function local_delivery_options(): array
+{
+    $out = [];
+    foreach (LOCAL_DELIVERY_FEES as $comuna => $fee) {
+        $out[] = ['comuna' => $comuna, 'fee' => $fee];
+    }
+    return $out;
+}
+
+/** ¿Ya se aplicó la migración 2026-12-24_despacho_local.sql? */
+function has_local_delivery(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (bool)db()->query("SHOW COLUMNS FROM orders LIKE 'delivery_fee'")->fetch();
+    }
+    return $has;
 }
 
 /** RUT como "12345678-5" (sin puntos); null si el formato o el dígito verificador no son válidos. */
@@ -230,6 +284,8 @@ function shop_order_status(string $id): Response
         'status'    => $order['status'],
         'total'     => (int)$order['total'],
         'delivery'  => $order['delivery_method'],
+        'comuna'    => $order['delivery_method'] === 'local' ? (string)$order['comuna'] : '',
+        'deliveryFee' => (int)($order['delivery_fee'] ?? 0),
         'items'     => $items,
         'createdAt' => iso_date($order['created_at']),
         // Comprobante del pago (solo compras aprobadas).
@@ -258,8 +314,9 @@ function format_order_number(int $n): string
 function get_order(string $id): ?array
 {
     $st = db()->prepare(
-        'SELECT id, order_number, created_at, updated_at, status, total, items_json, delivery_method, payment_id,
-                payment_provider, tbk_token, card_last4, payment_type_code, installments_number
+        'SELECT id, order_number, created_at, updated_at, status, total, items_json, delivery_method, comuna, payment_id,
+                payment_provider, tbk_token, card_last4, payment_type_code, installments_number'
+        . (has_local_delivery() ? ', delivery_fee' : '') . '
          FROM orders WHERE id = ?'
     );
     $st->execute([$id]);

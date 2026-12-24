@@ -32,12 +32,17 @@
         @for (i of order()?.items ?? []; track $index) {
           <li>{{ i.qty }} × {{ i.title }}</li>
         }
+        @if (order()?.deliveryFee) {
+          <li>Despacho a {{ order()?.comuna }}: {{ deliveryFee() }}</li>
+        }
       </ul>
       <p class="note">
         {{ isCourse()
           ? 'Te esperamos en el curso. Te contactaremos por WhatsApp o correo con los detalles.'
           : order()?.delivery === 'retiro'
             ? 'Te contactaremos por WhatsApp para coordinar el retiro en Machalí.'
+            : order()?.delivery === 'local'
+            ? 'Te contactaremos por WhatsApp para coordinar la entrega en tu domicilio.'
             : 'Te avisaremos cuando despachemos tu pedido (envío por pagar).' }}
       </p>
       <a class="btn btn-primary" [href]="waLink()" target="_blank" rel="noopener">

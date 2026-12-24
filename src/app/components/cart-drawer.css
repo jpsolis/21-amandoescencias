@@ -161,6 +161,9 @@
 .total { display: flex; justify-content: space-between; align-items: baseline; }
 .total strong { font-size: 1.375rem; color: var(--green-900); font-variant-numeric: tabular-nums; }
 
+.breakdown { display: grid; gap: var(--space-1); font-size: 0.875rem; color: var(--color-text-muted); }
+.breakdown p { display: flex; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+
 .ship,
 .secure {
   display: flex;
@@ -219,7 +222,7 @@ textarea {
 }
 
 .option:has(input:checked) { border-color: var(--color-primary); background: var(--green-100); }
-.option input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); }
+.option input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); }
 .option strong { display: block; font-size: 0.9375rem; }
 
 .submit-error {
