@@ -74,7 +74,7 @@
             <input id="ev-ed-end" type="time" formControlName="endTime" [attr.aria-invalid]="invalid('endTime')" />
           </div>
         </div>
-        <p class="help">Hora de Chile. El curso deja de mostrarse en la página cuando llega su hora de inicio.</p>
+        <p class="help">Hora de Chile. Al llegar la hora de inicio se cierran las inscripciones y el curso se muestra como "Realizado".</p>
         <div class="field">
           <label for="ev-ed-loc">Lugar <span aria-hidden="true">*</span></label>
           <input id="ev-ed-loc" formControlName="location" required placeholder="Taller Amando Esencias, Machalí" [attr.aria-invalid]="invalid('location')" />
@@ -111,6 +111,7 @@
       <section class="block" aria-labelledby="ev-ed-opt">
         <h3 id="ev-ed-opt">Opciones</h3>
         <label class="check"><input type="checkbox" formControlName="active" /> Visible en la página</label>
+        <p class="help">Mientras esté marcado, el curso aparece en la página principal, aunque su fecha ya haya pasado. Desmárcalo para ocultarlo.</p>
       </section>
 
       @if (!isNew()) {

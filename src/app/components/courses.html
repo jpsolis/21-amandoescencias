@@ -27,7 +27,7 @@
           <ul class="grid">
             @for (e of events(); track e.id) {
               <li>
-                <article class="course" [class.sold-out]="e.seatsLeft === 0" [attr.aria-labelledby]="'curso-' + e.id">
+                <article class="course" [class.sold-out]="e.past || e.seatsLeft === 0" [attr.aria-labelledby]="'curso-' + e.id">
                   <div class="media">
                     @if (e.image; as img) {
                       <img [src]="img" [alt]="e.title" width="720" height="480" loading="lazy" />
@@ -35,7 +35,7 @@
                       <span class="media-icon"><app-icon name="flask" /></span>
                     }
                     <p class="date-badge">{{ dateLabel(e.date, 'short') }}</p>
-                    @if (e.seatsLeft === 0) { <p class="tag">Agotado</p> }
+                    @if (e.past) { <p class="tag">Realizado</p> } @else if (e.seatsLeft === 0) { <p class="tag">Agotado</p> }
                   </div>
                   <div class="body">
                     <h3 [id]="'curso-' + e.id">{{ e.title }}</h3>
@@ -45,7 +45,9 @@
                       <li><app-icon name="map-pin" /> {{ e.location }}</li>
                       <li>
                         <app-icon name="users" />
-                        @if (e.seatsLeft === 0) {
+                        @if (e.past) {
+                          Inscripciones cerradas
+                        } @else if (e.seatsLeft === 0) {
                           Sin cupos disponibles
                         } @else {
                           {{ e.seatsLeft === 1 ? 'Queda 1 cupo' : 'Quedan ' + e.seatsLeft + ' cupos' }}
@@ -58,7 +60,9 @@
                         <strong>{{ fmt(e.price) }}</strong> <span>por persona</span>
                         @if (e.priceNote) { <span class="note">{{ e.priceNote }}</span> }
                       </p>
-                      @if (e.seatsLeft > 0) {
+                      @if (e.past) {
+                        <button type="button" class="btn btn-ghost" disabled>Realizado</button>
+                      } @else if (e.seatsLeft > 0) {
                         <button type="button" class="btn btn-primary" (click)="open(e)" [attr.aria-label]="'Inscribirme en ' + e.title">
                           Inscribirme
                         </button>

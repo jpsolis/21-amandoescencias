@@ -17,11 +17,12 @@ export interface CourseEvent {
   capacity: number;
   seatsLeft: number;
   image: string | null;
+  /** Ya empezó o se realizó: se muestra sin inscripción. */
+  past?: boolean;
   /** Solo en la intranet. */
   active?: boolean;
   seatsTaken?: number;
   seatsConfirmed?: number;
-  past?: boolean;
 }
 
 /** Datos que la intranet envía al crear o editar un curso. */

@@ -1,7 +1,7 @@
 <?php
 /**
  * Cursos y talleres con cupos pagados en línea.
- *   GET  /api/events                    próximos cursos visibles, con cupos disponibles
+ *   GET  /api/events                    cursos visibles (próximos y luego realizados), con cupos disponibles
  *   POST /api/events/{id}/checkout      inscribe al alumno y crea el pago (Webpay o Mercado Pago)
  * Intranet (ver admin.php):
  *   GET /api/admin/events · POST /api/admin/events · PUT|DELETE /api/admin/events/{id}
@@ -36,7 +36,7 @@ function seat_hold_since(): string
 
 const SEATS_TAKEN_WHERE = "(o.status IN ('approved','in_process') OR (o.status = 'pending' AND o.created_at >= ?))";
 
-/** Cursos con sus cupos ocupados. Público: solo visibles y que aún no empiezan. */
+/** Cursos con sus cupos ocupados. Público: solo los visibles; primero los próximos y al final los ya realizados. */
 function load_events(bool $admin, ?int $id = null): array
 {
     $sql = 'SELECT e.*,
@@ -50,8 +50,7 @@ function load_events(bool $admin, ?int $id = null): array
         $params[] = $id;
     }
     if (!$admin) {
-        $where[] = 'e.active = 1 AND e.starts_at >= ?';
-        $params[] = chile_now();
+        $where[] = 'e.active = 1';
     }
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -60,7 +59,7 @@ function load_events(bool $admin, ?int $id = null): array
     $st = db()->prepare($sql);
     $st->execute($params);
     $now = chile_now();
-    return array_map(function (array $r) use ($admin, $now): array {
+    $events = array_map(function (array $r) use ($admin, $now): array {
         $capacity = (int)$r['capacity'];
         $event = [
             'id'          => (int)$r['id'],
@@ -75,17 +74,28 @@ function load_events(bool $admin, ?int $id = null): array
             'capacity'    => $capacity,
             'seatsLeft'   => max(0, $capacity - (int)$r['taken']),
             'image'       => $r['image_url'],
+            'past'        => (string)$r['starts_at'] < $now,
         ];
         if ($admin) {
             $event += [
                 'active'         => (bool)$r['active'],
                 'seatsTaken'     => (int)$r['taken'],
                 'seatsConfirmed' => (int)$r['confirmed'],
-                'past'           => (string)$r['starts_at'] < $now,
             ];
         }
         return $event;
     }, $st->fetchAll());
+    if ($admin) {
+        return $events;
+    }
+    // Próximos del más cercano al más lejano; realizados del más reciente al más antiguo.
+    $past = array_filter($events, function (array $e): bool {
+        return $e['past'];
+    });
+    $upcoming = array_filter($events, function (array $e): bool {
+        return !$e['past'];
+    });
+    return array_merge($upcoming, array_reverse($past));
 }
 
 function events_public(): Response
