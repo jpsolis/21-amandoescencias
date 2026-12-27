@@ -64,6 +64,16 @@ import { AdminApi } from './admin-api.service';
             <app-icon name="arrow-right" />
           </a>
         </li>
+        <li>
+          <a routerLink="/intranet/contrasena" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="lock" /></span>
+            <span>
+              <strong>Cambiar contraseña</strong>
+              <span class="desc">Elige una contraseña nueva para entrar a la intranet.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
       </ul>
     </div>
   `,

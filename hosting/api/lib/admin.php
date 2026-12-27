@@ -10,6 +10,7 @@
  *   DELETE /api/admin/images?url=/uploads/productos/...   borra una imagen no usada
  *   /api/admin/events...                    cursos e inscritos (ver events.php)
  *   GET /api/admin/orders · PUT /api/admin/orders/{id}/despacho   pedidos (ver orders.php)
+ *   PUT    /api/admin/password             cambia la contraseña de la intranet (ver auth.php)
  *   GET    /api/admin/manual               PDF del manual de usuario
  *   GET|POST /api/admin/packs · PUT /api/admin/packs/orden · PUT|DELETE /api/admin/packs/{id}   packs (ver packs.php)
  *   GET|POST /api/admin/services · PUT /api/admin/services/orden · PUT|DELETE /api/admin/services/{id}   servicios (ver services.php)
@@ -54,6 +55,10 @@ function handle_admin(string $path, string $method): Response
 
     if ($sub === '/services' || starts_with($sub, '/services/')) {
         return admin_services($sub, $method);
+    }
+
+    if ($sub === '/password' && $method === 'PUT') {
+        return admin_change_password();
     }
 
     if ($sub === '/manual' && $method === 'GET') {

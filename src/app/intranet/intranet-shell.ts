@@ -37,6 +37,7 @@ import { AdminApi } from './admin-api.service';
         </a>
       </nav>
       <div class="user">
+        <a routerLink="/intranet/contrasena" class="icon-btn" aria-label="Cambiar contraseña" title="Cambiar contraseña"><app-icon name="lock" /></a>
         <a routerLink="/" class="btn btn-ghost btn-sm">Ver sitio</a>
         <button type="button" class="btn btn-primary btn-sm" (click)="api.logout()" [attr.aria-label]="'Cerrar sesión de ' + api.user()">
           <app-icon name="log-out" /> <span>Salir</span>

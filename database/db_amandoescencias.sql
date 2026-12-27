@@ -169,6 +169,17 @@ CREATE TABLE `servicios` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tarjetas de la sección Productos y servicios';
 
 -- ---------------------------------------------------------------------
+-- Contraseña de la intranet cambiada por el usuario (vacía = vale la de la configuración)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `admin_credenciales`;
+CREATE TABLE `admin_credenciales` (
+  `username`      VARCHAR(100) NOT NULL COMMENT 'Usuario de la intranet (admin_user de la configuración)',
+  `password_hash` VARCHAR(255) NOT NULL COMMENT 'Hash de la contraseña elegida en la intranet',
+  `updated_at`    DATETIME     NOT NULL,
+  PRIMARY KEY (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contraseña cambiada desde la intranet; sin fila vale la de la configuración';
+
+-- ---------------------------------------------------------------------
 -- Intentos fallidos de login a la intranet (bloqueo tras 5 en 15 min)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `login_attempts`;

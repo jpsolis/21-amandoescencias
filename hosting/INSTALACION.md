@@ -183,6 +183,17 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
 - Cada envío queda en `api/registro-pagos.log`: "Correo de compra enviado" (aceptado por el servidor de correo)
   o "NO ENVIADO". Los avisos que fallan no se reintentan; el pedido igual aparece en la intranet.
 
+## Contraseña de la intranet
+- **Actualizar la base de datos una sola vez** (si se creó antes del 27-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-27_cambiar_contrasena.sql`.
+  Crea la tabla `admin_credenciales`, vacía. Si aparece el error #1050, ya estaba aplicada. Mientras no se
+  aplique, se ingresa igual, pero no se puede cambiar la contraseña.
+- El usuario la cambia en la intranet → **Cambiar contraseña** (mínimo 10 caracteres; pide la actual). Se guarda
+  solo su hash. Desde ese momento la contraseña del archivo de configuración deja de servir y se cierran las
+  demás sesiones abiertas.
+- **Si la olvidan**: en phpMyAdmin ejecutar `DELETE FROM admin_credenciales;`. Vuelve a valer la contraseña del
+  archivo de configuración; después conviene cambiarla otra vez.
+
 ## Manual de usuario en la intranet
 Intranet → **Manual** muestra `docs/Manual de usuario - Amando Esencias.pdf` en un visor propio (PDF.js), solo con
 sesión iniciada. `npm run build:hosting` lo copia a `api/lib/manual.pdf`. Para actualizarlo, reemplaza el PDF de

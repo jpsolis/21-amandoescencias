@@ -45,6 +45,11 @@ export class AdminApi {
     await this.router.navigateByUrl('/intranet/login');
   }
 
+  /** Cambia la contraseña; esta sesión sigue abierta y las demás se cierran. */
+  async changePassword(current: string, password: string): Promise<void> {
+    await this.request('PUT', '/password', { current, password });
+  }
+
   getCatalog(): Promise<Catalog> {
     return this.request<Catalog>('GET', '/catalog');
   }

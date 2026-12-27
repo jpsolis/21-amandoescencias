@@ -25,7 +25,7 @@ return [
 
     // Intranet (Administrador de imágenes).
     'admin_user' => '',
-    // Hash de la contraseña (recomendado). Genéralo con:
+    // Hash de la contraseña inicial (deja de valer cuando el usuario la cambia en la intranet). Genéralo con:
     //   php -r "echo password_hash('TU_CONTRASEÑA', PASSWORD_DEFAULT), PHP_EOL;"
     'admin_password_hash' => '',
     // Clave aleatoria de 64 caracteres para firmar la sesión. Genérala con:
