@@ -8,6 +8,7 @@ import { IntranetHome } from './intranet-home';
 import { ImageManager } from './image-manager/image-manager';
 import { OrderManager } from './orders/order-manager';
 import { EventManager } from './events/event-manager';
+import { ServiceManager } from './services/service-manager';
 
 /** Solo deja pasar con sesión de administrador; si no, va al login y luego vuelve. */
 export const adminGuard: CanActivateFn = async (_route, state) => {
@@ -40,6 +41,7 @@ export const INTRANET_ROUTES: Routes = [
           { path: 'pedidos', component: OrderManager, title: 'Pedidos | Intranet Amando Esencias' },
           { path: 'imagenes', component: ImageManager, title: 'Administrador de imágenes | Intranet Amando Esencias' },
           { path: 'cursos', component: EventManager, title: 'Mantenedor de Cursos | Intranet Amando Esencias' },
+          { path: 'servicios', component: ServiceManager, title: 'Mantenedor de Servicios | Intranet Amando Esencias' },
         ],
       },
     ],

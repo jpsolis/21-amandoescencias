@@ -1,0 +1,112 @@
+<dialog #dialog class="editor" aria-labelledby="sv-ed-title" (close)="onClose()">
+  <form class="shell" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <header class="top">
+      <h2 id="sv-ed-title">{{ isNew() ? 'Nuevo servicio' : 'Editar servicio' }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" aria-label="Cerrar sin guardar">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    <div class="body">
+      <!-- Imagen -->
+      <section class="block" aria-labelledby="sv-ed-img">
+        <h3 id="sv-ed-img">Imagen</h3>
+        <div class="image-row">
+          <div class="preview" [class.empty]="!image()">
+            @if (image(); as img) {
+              <img [src]="img" alt="Vista previa de la imagen del servicio" />
+            } @else {
+              <app-icon name="image" />
+            }
+            @if (uploading()) {
+              <div class="busy" role="status"><span class="spinner" aria-hidden="true"></span> Subiendo…</div>
+            }
+          </div>
+          <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+            <app-icon name="upload" />
+            <p>Arrastra una imagen aquí o</p>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Elegir archivo
+              <input type="file" [accept]="accept" (change)="onFileInput($event)" [disabled]="uploading()" />
+            </label>
+            <p class="help">Opcional. JPG, PNG, WebP o AVIF. Se ajusta a 1200 px y se convierte a WebP.</p>
+            @if (image()) {
+              <button type="button" class="link-btn" (click)="removeImage()">Quitar imagen</button>
+            }
+          </div>
+        </div>
+        @if (imageError()) {
+          <p class="error-text" role="alert">{{ imageError() }}</p>
+        }
+      </section>
+
+      <!-- Ícono -->
+      <fieldset class="block icons">
+        <legend>Ícono</legend>
+        <p class="help">Se muestra solo si la tarjeta no tiene imagen.</p>
+        <div class="icon-options">
+          @for (i of icons; track i.name) {
+            <label class="icon-option">
+              <input type="radio" formControlName="icon" [value]="i.name" />
+              <app-icon [name]="i.name" />
+              <span>{{ i.label }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Datos -->
+      <section class="block" aria-labelledby="sv-ed-data">
+        <h3 id="sv-ed-data">Datos</h3>
+        <div class="field">
+          <label for="sv-ed-title-in">Título <span aria-hidden="true">*</span></label>
+          <input id="sv-ed-title-in" formControlName="title" required maxlength="100" placeholder="Talleres olfativos" [attr.aria-invalid]="invalid('title')" />
+          @if (invalid('title')) { <p class="error-text">Escribe el título (3 a 100 caracteres).</p> }
+        </div>
+        <div class="field">
+          <label for="sv-ed-desc">Descripción</label>
+          <textarea id="sv-ed-desc" formControlName="description" rows="3" maxlength="300" aria-describedby="sv-ed-desc-help"></textarea>
+          <p class="help" id="sv-ed-desc-help">Una o dos frases. Máx. 300 caracteres.</p>
+        </div>
+        <div class="field">
+          <label for="sv-ed-price">Precio o nota</label>
+          <input id="sv-ed-price" formControlName="price" maxlength="60" placeholder="Desde $9.990" aria-describedby="sv-ed-price-help" />
+          <p class="help" id="sv-ed-price-help">Texto libre, por ejemplo "$24.900 / litro" o "Consulta fechas". No cambia los precios de la tienda.</p>
+        </div>
+      </section>
+
+      <!-- Opciones -->
+      <section class="block" aria-labelledby="sv-ed-opt">
+        <h3 id="sv-ed-opt">Opciones</h3>
+        <label class="check"><input type="checkbox" formControlName="active" /> Visible en la página</label>
+      </section>
+
+      @if (!isNew()) {
+        <section class="block danger" aria-labelledby="sv-ed-del">
+          <h3 id="sv-ed-del">Eliminar servicio</h3>
+          @if (!confirmDelete()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(true)"><app-icon name="trash" /> Eliminar servicio</button>
+          } @else {
+            <p>¿Eliminar <strong>{{ service()?.title }}</strong>? Esta acción no se puede deshacer.</p>
+            <div class="row">
+              <button type="button" class="btn btn-danger btn-sm" (click)="remove()" [disabled]="deleting()">
+                {{ deleting() ? 'Eliminando…' : 'Sí, eliminar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(false)">Cancelar</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="foot">
+      @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+      <div class="row">
+        <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || uploading()">
+          @if (saving()) { <span class="spinner" aria-hidden="true"></span> Guardando… } @else { <app-icon name="check" /> Guardar }
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>

@@ -323,7 +323,7 @@ function product_image_url(string $id)
     return $row === false ? false : $row['image_url'];
 }
 
-/** ¿La imagen la usa algún producto (distinto de $exceptProductId) o algún curso? */
+/** ¿La imagen la usa algún producto (distinto de $exceptProductId) algún curso, pack o servicio? */
 function image_in_use(string $url, string $exceptProductId = ''): bool
 {
     $st = db()->prepare('SELECT COUNT(*) FROM products WHERE image_url = ? AND id <> ?');
@@ -335,6 +335,13 @@ function image_in_use(string $url, string $exceptProductId = ''): bool
     $st->execute([$url]);
     if ((int)$st->fetchColumn() > 0) {
         return true;
+    }
+    if (services_table_exists()) {
+        $st = db()->prepare('SELECT COUNT(*) FROM servicios WHERE image_url = ?');
+        $st->execute([$url]);
+        if ((int)$st->fetchColumn() > 0) {
+            return true;
+        }
     }
     try {
         $st = db()->prepare('SELECT COUNT(*) FROM vitrina_packs WHERE ? IN (image_main, image_2, image_3, image_4)');

@@ -12,6 +12,7 @@
  *   GET /api/admin/orders · PUT /api/admin/orders/{id}/despacho   pedidos (ver orders.php)
  *   GET    /api/admin/manual               PDF del manual de usuario
  *   GET|POST /api/admin/packs · PUT /api/admin/packs/orden · PUT|DELETE /api/admin/packs/{id}   packs (ver packs.php)
+ *   GET|POST /api/admin/services · PUT /api/admin/services/orden · PUT|DELETE /api/admin/services/{id}   servicios (ver services.php)
  */
 
 declare(strict_types=1);
@@ -49,6 +50,10 @@ function handle_admin(string $path, string $method): Response
 
     if ($sub === '/packs' || strpos($sub, '/packs/') === 0) {
         return admin_packs($sub, $method) ?? json_out(['error' => 'Ruta no encontrada.'], 404);
+    }
+
+    if ($sub === '/services' || starts_with($sub, '/services/')) {
+        return admin_services($sub, $method);
     }
 
     if ($sub === '/manual' && $method === 'GET') {
@@ -138,7 +143,7 @@ function handle_admin(string $path, string $method): Response
             return json_out(['error' => 'Imagen no válida.'], 400);
         }
         if (image_in_use($url)) {
-            return json_out(['error' => 'La imagen está en uso por un producto, un curso o la vitrina de Packs.'], 409);
+            return json_out(['error' => 'La imagen está en uso por un producto, un curso, un servicio o la vitrina de Packs.'], 409);
         }
         image_delete($url);
         return json_out(['ok' => true]);

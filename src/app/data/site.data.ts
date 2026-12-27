@@ -50,6 +50,10 @@ export interface Service {
   icon?: IconName;
 }
 
+/**
+ * Tarjetas iniciales de "Productos y servicios". Las vigentes se administran en la intranet
+ * (tabla servicios); estas se ven solo mientras carga la API o si no responde.
+ */
 export const SERVICES: Service[] = [
   {
     title: 'Home Spray',

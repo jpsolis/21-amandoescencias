@@ -1,0 +1,69 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1 class="page-title">Mantenedor de Servicios</h1>
+      <p class="page-lead">Tarjetas de la sección "Productos y servicios" de la página, en este orden. El enlace "Consultar" de cada una abre WhatsApp.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
+      <app-icon name="plus" /> Nuevo servicio
+    </button>
+  </header>
+
+  <div class="live" aria-live="polite">
+    @if (notice()) { <p class="notice notice-ok">{{ notice() }}</p> }
+  </div>
+  @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando servicios…</p>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p class="notice notice-error">{{ loadError() }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @default {
+      <ol class="list" aria-label="Servicios, en el orden de la página">
+        @for (s of services(); track s.id; let i = $index; let last = $last) {
+          <li class="item">
+            <div class="thumb">
+              @if (s.image; as img) { <img [src]="img" alt="" /> } @else { <app-icon [name]="s.icon" /> }
+            </div>
+            <div class="info">
+              <p class="title">{{ s.title }}</p>
+              <p class="meta">
+                <span class="badge" [class.badge-off]="!s.active">{{ s.active ? 'Visible' : 'Oculto' }}</span>
+                {{ s.price || 'Sin precio' }}
+              </p>
+            </div>
+            <div class="actions">
+              @if (services().length > 1) {
+                <button type="button" class="icon-btn" (click)="move(i, -1)" [disabled]="i === 0 || moving()" [attr.aria-label]="'Subir ' + s.title">
+                  <app-icon name="chevron-up" />
+                </button>
+                <button type="button" class="icon-btn" (click)="move(i, 1)" [disabled]="last || moving()" [attr.aria-label]="'Bajar ' + s.title">
+                  <app-icon name="chevron-down" />
+                </button>
+              }
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editing.set(s)" [attr.aria-label]="'Editar ' + s.title">
+                <app-icon name="pencil" /> Editar
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aún no hay servicios. Presiona <strong>Nuevo servicio</strong> para crear el primero.</li>
+        }
+      </ol>
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <app-service-editor
+    [service]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted($event)"
+    (closed)="editing.set(undefined)" />
+}

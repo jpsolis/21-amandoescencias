@@ -90,10 +90,21 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   Si aparece el error #1050 o #1060, ya estaba aplicada.
 - Se administran en la intranet → *Mantenedor de Cursos* (tabla `cursos`): título, descripción, fecha, horas, lugar, valor por persona
   (mínimo $50), nota del valor, cupos, imagen y visible/oculto.
-- En la página se muestran los cursos visibles que aún no empiezan. Cada alumno compra de 1 a 10 cupos y
+- En la página se muestran todos los cursos visibles; los que ya empezaron aparecen al final como
+  "Realizado", sin inscripción. Cada alumno compra de 1 a 10 cupos y
   paga con Webpay o Mercado Pago. Un cupo queda reservado 20 minutos mientras se paga.
 - *Inscritos* muestra a quienes pagaron (y a quien está pagando en ese momento) con correo y teléfono.
 - Un curso con inscritos pagados no se puede eliminar (se oculta) ni bajar sus cupos bajo lo vendido.
+
+## Servicios (sección "Productos y servicios")
+- **Actualizar la base de datos una sola vez** (si se creó antes del 27-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-27_servicios.sql`.
+  Crea la tabla `servicios` con las seis tarjetas que ya mostraba la página. No toca otras tablas.
+  Si aparece el error #1050, ya estaba aplicada. Mientras no se aplique, la página muestra los textos
+  fijos de antes y el mantenedor avisa que falta la tabla.
+- Se administran en la intranet → *Mantenedor de Servicios*: título, descripción, precio (texto libre),
+  imagen o ícono, visible/oculto y orden. Son informativas: "Consultar" abre WhatsApp y sus precios no
+  se conectan con los de la tienda. Máximo 50.
 
 ## Vitrina de Packs
 - **Actualizar la base de datos una sola vez** (si se creó antes del 15-12-2026): en phpMyAdmin →

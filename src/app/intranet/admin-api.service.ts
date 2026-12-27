@@ -4,6 +4,7 @@ import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
 import type { OrderList, OrderTab, ShopOrder } from '../data/orders';
 import type { PackListAdmin, PackShowcaseAdmin } from '../data/packs';
+import type { ServiceInput, ServiceItem } from '../data/services';
 
 /** Error con el mensaje que devuelve el servidor (listo para mostrar al usuario). */
 export class ApiError extends Error {
@@ -110,6 +111,25 @@ export class AdminApi {
 
   async reorderPacks(ids: number[]): Promise<PackShowcaseAdmin[]> {
     return (await this.request<{ packs: PackShowcaseAdmin[] }>('PUT', '/packs/orden', { ids })).packs;
+  }
+
+  // ------------------------------------------------------------ servicios
+
+  async getServices(): Promise<ServiceItem[]> {
+    return (await this.request<{ services: ServiceItem[] }>('GET', '/services')).services;
+  }
+
+  /** Crea (id null) o actualiza un servicio. */
+  saveService(data: ServiceInput, id: number | null): Promise<ServiceItem> {
+    return id === null ? this.request<ServiceItem>('POST', '/services', data) : this.request<ServiceItem>('PUT', `/services/${id}`, data);
+  }
+
+  async deleteService(id: number): Promise<void> {
+    await this.request<unknown>('DELETE', `/services/${id}`);
+  }
+
+  async reorderServices(ids: number[]): Promise<ServiceItem[]> {
+    return (await this.request<{ services: ServiceItem[] }>('PUT', '/services/orden', { ids })).services;
   }
 
   // ------------------------------------------------------------ manual de usuario

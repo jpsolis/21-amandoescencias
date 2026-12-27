@@ -214,7 +214,7 @@ function parse_packs($raw)
     ];
 }
 
-/** Borra del hosting las imágenes subidas que ya no usa nadie (packs, productos ni cursos). */
+/** Borra del hosting las imágenes subidas que ya no usa nadie (packs, productos, cursos ni servicios). */
 function packs_cleanup_images(array $urls): void
 {
     foreach (array_unique($urls) as $url) {

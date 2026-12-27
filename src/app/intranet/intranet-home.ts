@@ -45,6 +45,16 @@ import { AdminApi } from './admin-api.service';
           </a>
         </li>
         <li>
+          <a routerLink="/intranet/servicios" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="leaf" /></span>
+            <span>
+              <strong>Mantenedor de Servicios</strong>
+              <span class="desc">Tarjetas de "Productos y servicios": título, descripción, precio, imagen y orden.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
+        <li>
           <a routerLink="/intranet/manual" class="panel-card tool">
             <span class="ico" aria-hidden="true"><app-icon name="book" /></span>
             <span>

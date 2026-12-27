@@ -9,15 +9,15 @@
     </header>
 
     <ul class="cards">
-      @for (s of services; track s.title) {
+      @for (s of services(); track $index) {
         <li class="card reveal">
           @if (s.image) {
             <div class="media">
-              <img [ngSrc]="s.image" width="720" height="720" [alt]="s.title + ' de Amando Esencias'" />
+              <img [src]="s.image" width="720" height="720" loading="lazy" [alt]="s.title + ' de Amando Esencias'" />
             </div>
           } @else {
             <div class="media media-icon">
-              <app-icon [name]="s.icon!" />
+              <app-icon [name]="s.icon ?? 'leaf'" />
             </div>
           }
           <div class="body">
