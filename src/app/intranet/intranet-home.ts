@@ -55,6 +55,16 @@ import { AdminApi } from './admin-api.service';
           </a>
         </li>
         <li>
+          <a routerLink="/intranet/portada" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="globe" /></span>
+            <span>
+              <strong>Portada</strong>
+              <span class="desc">Foto principal que se ve al entrar a la página y el texto de su cartelito.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
+        <li>
           <a routerLink="/intranet/manual" class="panel-card tool">
             <span class="ico" aria-hidden="true"><app-icon name="book" /></span>
             <span>

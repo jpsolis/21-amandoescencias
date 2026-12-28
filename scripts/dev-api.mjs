@@ -143,6 +143,10 @@ if (!sql(`SHOW TABLES LIKE 'admin_credenciales'`, DB_NAME).includes('admin_crede
   sql(readFileSync(join(root, 'database/2026-12-27_cambiar_contrasena.sql'), 'utf8'), DB_NAME);
   console.log('Migración del cambio de contraseña aplicada a la base local.');
 }
+if (!sql(`SHOW TABLES LIKE 'portada'`, DB_NAME).includes('portada')) {
+  sql(readFileSync(join(root, 'database/2026-12-28_portada.sql'), 'utf8'), DB_NAME);
+  console.log('Migración de la portada aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {

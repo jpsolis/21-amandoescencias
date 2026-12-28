@@ -343,6 +343,13 @@ function image_in_use(string $url, string $exceptProductId = ''): bool
             return true;
         }
     }
+    if (hero_table_exists()) {
+        $st = db()->prepare('SELECT COUNT(*) FROM portada WHERE image_url = ?');
+        $st->execute([$url]);
+        if ((int)$st->fetchColumn() > 0) {
+            return true;
+        }
+    }
     try {
         $st = db()->prepare('SELECT COUNT(*) FROM vitrina_packs WHERE ? IN (image_main, image_2, image_3, image_4)');
         $st->execute([$url]);

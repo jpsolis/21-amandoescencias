@@ -106,6 +106,14 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   imagen o ícono, visible/oculto y orden. Son informativas: "Consultar" abre WhatsApp y sus precios no
   se conectan con los de la tienda. Máximo 50.
 
+## Portada (foto principal de la página)
+- **Actualizar la base de datos una sola vez** (si se creó antes del 28-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-28_portada.sql`.
+  Crea la tabla `portada`, vacía. Si aparece el error #1050, ya estaba aplicada. Mientras no se aplique,
+  la página muestra la foto original y la intranet avisa que falta la tabla.
+- Se administra en la intranet → *Portada*: foto, título y frase del cartelito (sin ambos, no se muestra).
+- La imagen que aparece al compartir el sitio en redes (`og:image`) sigue siendo `/img/hero.webp`.
+
 ## Vitrina de Packs
 - **Actualizar la base de datos una sola vez** (si se creó antes del 15-12-2026): en phpMyAdmin →
   base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-15_vitrina_packs.sql`.

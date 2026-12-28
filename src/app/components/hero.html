@@ -24,29 +24,6 @@
       </ul>
     </div>
 
-    <div class="visual">
-      <svg class="branch" viewBox="0 0 160 220" aria-hidden="true">
-        <path d="M30 210 C 50 150, 70 100, 130 20" />
-        <ellipse cx="56" cy="150" rx="18" ry="7" transform="rotate(-50 56 150)" />
-        <ellipse cx="44" cy="128" rx="18" ry="7" transform="rotate(40 44 128)" />
-        <ellipse cx="80" cy="108" rx="18" ry="7" transform="rotate(-45 80 108)" />
-        <ellipse cx="68" cy="84" rx="18" ry="7" transform="rotate(35 68 84)" />
-        <ellipse cx="104" cy="66" rx="17" ry="6.5" transform="rotate(-40 104 66)" />
-        <ellipse cx="96" cy="44" rx="16" ry="6" transform="rotate(30 96 44)" />
-      </svg>
-      <div class="arch">
-        <img
-          ngSrc="/img/hero.webp"
-          width="900"
-          height="900"
-          priority
-          alt="Home spray Mango Tentación de Amando Esencias sobre un sofá, con una planta de fondo"
-        />
-      </div>
-      <p class="badge">
-        <span class="badge-title">Mango Tentación</span>
-        <span class="badge-sub">Tropical, dulce y jugoso</span>
-      </p>
-    </div>
+    <app-hero-photo class="visual" [hero]="hero()" />
   </div>
 </section>

@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
+import type { HeroData } from '../data/hero';
 import type { OrderList, OrderTab, ShopOrder } from '../data/orders';
 import type { PackListAdmin, PackShowcaseAdmin } from '../data/packs';
 import type { ServiceInput, ServiceItem } from '../data/services';
@@ -135,6 +136,17 @@ export class AdminApi {
 
   async reorderServices(ids: number[]): Promise<ServiceItem[]> {
     return (await this.request<{ services: ServiceItem[] }>('PUT', '/services/orden', { ids })).services;
+  }
+
+  // ------------------------------------------------------------ portada
+
+  /** Portada guardada; null si se usa la original. */
+  async getHero(): Promise<HeroData | null> {
+    return (await this.request<{ hero: HeroData | null }>('GET', '/hero')).hero;
+  }
+
+  async saveHero(data: HeroData): Promise<HeroData> {
+    return (await this.request<{ hero: HeroData }>('PUT', '/hero', data)).hero;
   }
 
   // ------------------------------------------------------------ manual de usuario

@@ -169,6 +169,19 @@ CREATE TABLE `servicios` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tarjetas de la sección Productos y servicios';
 
 -- ---------------------------------------------------------------------
+-- Portada: foto principal de la página (vacía = la original)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `portada`;
+CREATE TABLE `portada` (
+  `id`          TINYINT UNSIGNED NOT NULL COMMENT 'Siempre 1: hay una sola portada',
+  `image_url`   VARCHAR(300)     NULL DEFAULT NULL COMMENT 'NULL = foto original (/img/hero.webp)',
+  `badge_title` VARCHAR(40)      NOT NULL DEFAULT '' COMMENT 'Título del cartelito',
+  `badge_text`  VARCHAR(60)      NOT NULL DEFAULT '' COMMENT 'Frase del cartelito; sin título ni frase no se muestra',
+  `updated_at`  DATETIME         NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Foto principal de la página; sin fila vale la original';
+
+-- ---------------------------------------------------------------------
 -- Contraseña de la intranet cambiada por el usuario (vacía = vale la de la configuración)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `admin_credenciales`;

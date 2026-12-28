@@ -6,6 +6,7 @@
  *   GET  /api/events · POST /api/events/{id}/checkout (cursos con cupos)
  *   GET  /api/packs (packs visibles de la sección Packs)
  *   GET  /api/services (tarjetas de Productos y servicios)
+ *   GET  /api/hero (foto principal de la portada)
  *   GET  /api/payment-info · POST /api/checkout · GET /api/orders/{id}
  *   GET|POST /api/webpay/retorno (Transbank) · POST /api/webhooks/mercadopago (Mercado Pago, en pausa)
  *   POST /api/admin/login · POST /api/admin/logout · GET /api/admin/session · /api/admin/*
@@ -25,6 +26,7 @@ require __DIR__ . '/lib/mercadopago.php';
 require __DIR__ . '/lib/events.php';
 require __DIR__ . '/lib/packs.php';
 require __DIR__ . '/lib/services.php';
+require __DIR__ . '/lib/hero.php';
 require __DIR__ . '/lib/orders.php';
 
 ini_set('display_errors', '0');
@@ -51,6 +53,9 @@ function route(string $path, string $method): Response
     }
     if ($path === '/api/services' && $method === 'GET') {
         return services_public();
+    }
+    if ($path === '/api/hero' && $method === 'GET') {
+        return hero_public();
     }
     if ($path === '/api/events' && $method === 'GET') {
         return events_public();
