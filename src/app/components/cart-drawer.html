@@ -41,6 +41,9 @@
                   }
                 </ul>
               }
+              @if (l.variant.priceTiers?.length) {
+                <p class="meta">{{ fmt(l.unitPrice) }} c/u{{ l.unitPrice < l.variant.price ? ' por cantidad' : '' }}</p>
+              }
               @if (!l.product.inStock) {
                 <p class="warn">Agotado: quítalo para continuar.</p>
               }
@@ -50,10 +53,13 @@
                   <app-icon [name]="l.qty === 1 ? 'trash' : 'minus'" />
                 </button>
                 <span aria-live="polite">{{ l.qty }}</span>
-                <button type="button" (click)="cart.setQty(l.key, l.qty + 1)" [disabled]="l.qty >= maxQty" aria-label="Sumar uno">
+                <button type="button" (click)="cart.setQty(l.key, l.qty + 1)" [disabled]="l.atMax" aria-label="Sumar uno">
                   <app-icon name="plus" />
                 </button>
               </div>
+              @if (l.maxNote) {
+                <p class="meta">Máximo {{ l.variant.maxQty }} por compra. Para más, escríbenos por WhatsApp.</p>
+              }
             </div>
             <div class="right">
               <p class="subtotal">{{ fmt(l.subtotal) }}</p>

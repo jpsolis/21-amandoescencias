@@ -147,6 +147,10 @@ if (!sql(`SHOW TABLES LIKE 'portada'`, DB_NAME).includes('portada')) {
   sql(readFileSync(join(root, 'database/2026-12-28_portada.sql'), 'utf8'), DB_NAME);
   console.log('Migración de la portada aplicada a la base local.');
 }
+if (!sql(`SHOW TABLES LIKE 'novedades'`, DB_NAME).includes('novedades')) {
+  sql(readFileSync(join(root, 'database/2026-12-28_novedades_y_precio_por_mayor.sql'), 'utf8'), DB_NAME);
+  console.log('Migración de novedades y precio por mayor aplicada a la base local.');
+}
 
 // 2) Configuración local de la API (solo si no existe)
 if (!existsSync(configFile)) {

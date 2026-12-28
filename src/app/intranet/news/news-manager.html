@@ -1,0 +1,69 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1 class="page-title">Novedades</h1>
+      <p class="page-lead">Promociones y noticias que se abren al entrar a la página, en este orden. Puedes tener hasta {{ maxActive }} visibles o programadas a la vez.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="editing.set(null)" [disabled]="status() !== 'ready'">
+      <app-icon name="plus" /> Nueva novedad
+    </button>
+  </header>
+
+  <div class="live" aria-live="polite">
+    @if (notice()) { <p class="notice notice-ok">{{ notice() }}</p> }
+  </div>
+  @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" role="status"><span class="spinner dark" aria-hidden="true"></span> Cargando novedades…</p>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p class="notice notice-error">{{ loadError() }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @default {
+      <ol class="list" aria-label="Novedades, en el orden del popup">
+        @for (s of news(); track s.id; let i = $index; let last = $last) {
+          <li class="item">
+            <div class="thumb">
+              @if (s.image; as img) { <img [src]="img" alt="" /> } @else { <app-icon name="megaphone" /> }
+            </div>
+            <div class="info">
+              <p class="title">{{ s.title }}</p>
+              <p class="meta">
+                <span class="badge" [class.badge-off]="s.status !== 'visible'">{{ statusLabels[s.status] }}</span>
+                {{ kinds[s.kind] }} · {{ dates(s) }}
+              </p>
+            </div>
+            <div class="actions">
+              @if (news().length > 1) {
+                <button type="button" class="icon-btn" (click)="move(i, -1)" [disabled]="i === 0 || moving()" [attr.aria-label]="'Subir ' + s.title">
+                  <app-icon name="chevron-up" />
+                </button>
+                <button type="button" class="icon-btn" (click)="move(i, 1)" [disabled]="last || moving()" [attr.aria-label]="'Bajar ' + s.title">
+                  <app-icon name="chevron-down" />
+                </button>
+              }
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editing.set(s)" [attr.aria-label]="'Editar ' + s.title">
+                <app-icon name="pencil" /> Editar
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aún no hay novedades. Presiona <strong>Nueva novedad</strong> para crear la primera.</li>
+        }
+      </ol>
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <app-news-editor
+    [item]="editing() ?? null"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted($event)"
+    (closed)="editing.set(undefined)" />
+}

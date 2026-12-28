@@ -14,6 +14,15 @@ export interface Variant {
   label: string;
   price: number; // CLP
   regularPrice?: number | null; // precio normal si está en oferta
+  /** Precio de cada unidad al llevar `min` o más, de menor a mayor cantidad. */
+  priceTiers?: PriceTier[];
+  /** Máximo por compra, sumando todos los aromas; sin definir, MAX_QTY_PER_LINE en cada línea. */
+  maxQty?: number | null;
+}
+
+export interface PriceTier {
+  min: number;
+  price: number;
 }
 
 export interface Product {
@@ -62,6 +71,17 @@ export const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
 
 export const MAX_QTY_PER_LINE = 20;
 export const MAX_AROMA_SLOTS = 10;
+export const MAX_PRICE_TIERS = 5;
+
+/** Unidades que aún caben en una línea si las demás líneas del mismo formato ya suman `others`. */
+export function roomFor(variant: Variant, others: number): number {
+  return variant.maxQty == null ? MAX_QTY_PER_LINE : Math.max(0, variant.maxQty - others);
+}
+
+/** Precio de cada unidad al llevar `qty` en total de ese formato (igual que unit_price en catalog.php). */
+export function unitPrice(variant: Variant, qty: number): number {
+  return (variant.priceTiers ?? []).reduce((price, t) => (qty >= t.min ? t.price : price), variant.price);
+}
 
 /** Componentes con aroma del producto ([] si no es un pack con aromas a elección). */
 export function aromaSlots(product: Pick<Product, 'aromaSlots'>): string[] {
@@ -89,15 +109,21 @@ export interface PricedLine {
   subtotal: number;
 }
 
-/** Valida una línea contra el catálogo y devuelve su precio, o un mensaje de error. */
-export function priceLine(line: CartLineInput, catalog: Catalog): PricedLine | string {
+/**
+ * Valida una línea contra el catálogo y devuelve su precio, o un mensaje de error.
+ * tierQty: unidades del mismo formato en todo el carro (los distintos aromas suman).
+ */
+export function priceLine(line: CartLineInput, catalog: Catalog, tierQty = 0): PricedLine | string {
   const product = catalog.products.find((p) => p.id === line.productId && p.active !== false);
   if (!product) return 'Producto no encontrado.';
   if (!product.inStock) return `${product.name} está agotado.`;
   const variant = product.variants.find((v) => v.id === line.variantId);
   if (!variant) return `Formato no válido para ${product.name}.`;
-  if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > MAX_QTY_PER_LINE) {
+  if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > (variant.maxQty ?? MAX_QTY_PER_LINE)) {
     return `Cantidad no válida para ${product.name}.`;
+  }
+  if (variant.maxQty != null && tierQty > variant.maxQty) {
+    return `Puedes comprar hasta ${variant.maxQty} de ${product.name} por pedido, sumando todos los aromas.`;
   }
   const all = catalog.aromaGroups.flatMap((g) => g.aromas);
   const slots = aromaSlots(product);
@@ -113,6 +139,7 @@ export function priceLine(line: CartLineInput, catalog: Catalog): PricedLine | s
     if (!line.aroma || !all.includes(line.aroma)) return `Elige un aroma para ${product.name}.`;
     aroma = line.aroma;
   }
+  const price = unitPrice(variant, Math.max(line.qty, tierQty));
   const picked = aromas;
   const detail = picked ? slots.map((s, i) => `${s}: ${picked[i]}`).join(', ') : null;
   let title = [product.name, variant.label !== 'Pack' ? variant.label : null, aroma, detail].filter(Boolean).join(' · ');
@@ -124,8 +151,8 @@ export function priceLine(line: CartLineInput, catalog: Catalog): PricedLine | s
     aromas: picked ? slots.map((component, i) => ({ component, aroma: picked[i] })) : null,
     qty: line.qty,
     title,
-    unitPrice: variant.price,
-    subtotal: variant.price * line.qty,
+    unitPrice: price,
+    subtotal: price * line.qty,
   };
 }
 

@@ -42,6 +42,6 @@ describe('HomePage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-product-card').length).toBe(CATALOG_FIXTURE.products.length);
     const menuLinks = Array.from(el.querySelectorAll<HTMLAnchorElement>('app-site-menu a')).map((a) => a.getAttribute('href'));
-    expect(menuLinks.slice(0, 6)).toEqual(['/intranet', '/intranet/pedidos', '/intranet/imagenes', '/intranet/cursos', '/intranet/servicios', '/intranet/manual']);
+    expect(menuLinks.slice(0, 8)).toEqual(['/intranet', '/intranet/pedidos', '/intranet/imagenes', '/intranet/cursos', '/intranet/servicios', '/intranet/portada', '/intranet/novedades', '/intranet/manual']);
   });
 });

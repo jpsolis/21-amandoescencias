@@ -30,6 +30,20 @@
       </fieldset>
     }
 
+    @if (tiers().length) {
+      <table class="tiers">
+        <caption>Precio por {{ byLiter() ? 'litro' : 'unidad' }} según la cantidad</caption>
+        <tbody>
+          @for (t of tiers(); track t.min) {
+            <tr [class.current]="t.current">
+              <th scope="row">{{ t.range }} {{ byLiter() ? (t.range === '1' ? 'litro' : 'litros') : (t.range === '1' ? 'unidad' : 'unidades') }}</th>
+              <td>{{ t.price }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
     @if (product().aromaRequired && !isPack() && product().inStock) {
       <div class="field">
         <label [for]="'aroma-' + product().id">Aroma</label>
@@ -50,15 +64,32 @@
       </div>
     }
 
+    @if (room() === 0 && product().inStock) {
+      <p class="hint" role="status">Ya tienes en el carro el máximo por compra ({{ variant().maxQty }}{{ byLiter() ? ' litros' : '' }}). Para más, escríbenos por WhatsApp.</p>
+    } @else if (tiers().length && product().inStock) {
+      <div class="field">
+        <label [for]="'qty-' + product().id">{{ byLiter() ? 'Litros' : 'Cantidad' }}</label>
+        <select [id]="'qty-' + product().id" (change)="onQty($any($event.target).value)">
+          @for (n of quantities(); track n) { <option [value]="n" [selected]="n === qty()">{{ n }}</option> }
+        </select>
+        @if (inCart() > 0) { <p class="hint">Suma con {{ inCart() === 1 ? 'el' : 'los' }} {{ inCart() }} que ya tienes en el carro.</p> }
+      </div>
+    }
+
     <div class="foot">
       <p class="price">
         @if (regular(); as r) {
           <s><span class="visually-hidden">Precio normal </span>{{ r }}</s>
         }
-        <strong>{{ price() }}</strong>
+        @if (tiers().length) {
+          <strong>{{ totalLabel() }}</strong>
+          <span class="hint">{{ qty() }} × {{ unitLabel() }}</span>
+        } @else {
+          <strong>{{ price() }}</strong>
+        }
       </p>
       @if (product().inStock) {
-        <button type="button" class="btn btn-primary add" (click)="add()" [attr.aria-haspopup]="isPack() ? 'dialog' : null">
+        <button type="button" class="btn btn-primary add" [disabled]="room() === 0" (click)="add()" [attr.aria-haspopup]="isPack() ? 'dialog' : null">
           <app-icon name="cart" /> {{ isPack() ? 'Elegir aromas' : 'Agregar' }}
         </button>
       } @else {

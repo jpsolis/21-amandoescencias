@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CartService } from './cart.service';
-import { MAX_QTY_PER_LINE, priceLine } from '../data/catalog';
+import { MAX_QTY_PER_LINE, priceLine, unitPrice } from '../data/catalog';
 import { CatalogService } from '../catalog/catalog.service';
 import { CATALOG_FIXTURE as C } from '../testing/catalog.fixture';
 
@@ -98,6 +98,42 @@ describe('CartService', () => {
     expect(cart.toCheckoutItems()[0]).toEqual({
       productId: 'pack-trio-aromas', variantId: 'pack', aroma: null, aromas: ['Lavanda', 'Peonías', 'Lavanda'], qty: 2,
     });
+  });
+
+  it('aplica el precio por cantidad y suma los litros de distintos aromas', () => {
+    const variant = C.products.find((p) => p.id === 'telas')!.variants[0];
+    expect([1, 4, 5, 9, 10, 15].map((n) => unitPrice(variant, n))).toEqual([24900, 24900, 19900, 19900, 18500, 18500]);
+    cart.add('telas', '1l', 'Lavanda', 4);
+    expect(cart.total()).toBe(4 * 24900);
+    cart.add('telas', '1l', 'Peonías', 1);
+    expect(cart.total()).toBe(5 * 19900);
+    cart.add('telas', '1l', 'Peonías', 5);
+    expect(cart.lines().map((l) => l.unitPrice)).toEqual([18500, 18500]);
+    expect(cart.total()).toBe(10 * 18500);
+  });
+
+  it('el máximo propio del formato es por compra: suma todos los aromas', () => {
+    cart.add('telas', '1l', 'Lavanda', 6);
+    cart.add('telas', '1l', 'Peonías', 8);
+    expect(cart.lines().map((l) => [l.qty, l.atMax, l.maxNote])).toEqual([[6, true, false], [4, true, true]]);
+    cart.setQty(cart.lines()[0].key, 9);
+    expect(cart.lines()[0].qty).toBe(6);
+    cart.add('telas', '1l', 'Mango Tentación', 1);
+    expect(cart.lines().length).toBe(2);
+    cart.setQty(cart.lines()[0].key, 5);
+    expect(cart.lines().map((l) => l.atMax)).toEqual([false, false]);
+  });
+
+  it('sin máximo propio, el tope general sigue siendo por aroma', () => {
+    cart.add('home-spray', '250', 'Lavanda', MAX_QTY_PER_LINE);
+    cart.add('home-spray', '250', 'Peonías', MAX_QTY_PER_LINE);
+    expect(cart.count()).toBe(2 * MAX_QTY_PER_LINE);
+  });
+
+  it('priceLine rechaza superar el máximo combinando aromas', () => {
+    const line = { productId: 'telas', variantId: '1l', aroma: 'Lavanda', qty: 5 };
+    expect(typeof priceLine(line, C, 10)).toBe('object');
+    expect(priceLine(line, C, 11)).toContain('hasta 10');
   });
 
   it('descarta packs guardados sin aromas (carros anteriores al cambio)', () => {

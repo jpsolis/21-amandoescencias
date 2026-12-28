@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
 import { Icon } from './icon';
 import { CartService, clp } from '../cart/cart.service';
-import { MAX_QTY_PER_LINE, REGIONS } from '../data/catalog';
+import { REGIONS } from '../data/catalog';
 import { formatRut, isValidRut } from '../data/rut';
 import {
   PROVIDER_HINTS,
@@ -41,7 +41,6 @@ export class CartDrawer {
   protected readonly submitError = signal('');
   protected readonly submitted = signal(false);
   protected readonly regions = REGIONS;
-  protected readonly maxQty = MAX_QTY_PER_LINE;
   /** Suma de los productos, sin despacho. */
   protected readonly productsLabel = computed(() => clp.format(this.cart.total()));
   protected readonly fmt = (n: number) => clp.format(n);

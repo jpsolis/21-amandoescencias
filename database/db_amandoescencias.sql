@@ -46,6 +46,8 @@ CREATE TABLE `product_variants` (
   `label`         VARCHAR(40)  NOT NULL COMMENT 'Ej: 250 ml',
   `price`         INT UNSIGNED NOT NULL COMMENT 'Precio de venta en CLP',
   `regular_price` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Precio normal (solo si está en oferta)',
+  `price_tiers`   VARCHAR(500) NULL DEFAULT NULL COMMENT 'Precio por cantidad, JSON: [{"min":5,"price":19900}]',
+  `max_qty`       SMALLINT UNSIGNED NULL DEFAULT NULL COMMENT 'Máximo por compra, sumando aromas; NULL = 20 por aroma',
   `sort_order`    INT          NOT NULL DEFAULT 0,
   PRIMARY KEY (`product_id`, `id`),
   CONSTRAINT `fk_variants_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
@@ -182,6 +184,28 @@ CREATE TABLE `portada` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Foto principal de la página; sin fila vale la original';
 
 -- ---------------------------------------------------------------------
+-- Novedades: promociones y noticias del popup de inicio
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `novedades`;
+CREATE TABLE `novedades` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `kind`          ENUM('promocion','noticia') NOT NULL DEFAULT 'promocion' COMMENT 'Etiqueta sobre el título',
+  `title`         VARCHAR(100) NOT NULL,
+  `description`   VARCHAR(500) NOT NULL DEFAULT '',
+  `image_url`     VARCHAR(300) NULL DEFAULT NULL,
+  `button_type`   ENUM('ninguno','producto','seccion','whatsapp') NOT NULL DEFAULT 'ninguno',
+  `button_text`   VARCHAR(40)  NOT NULL DEFAULT '',
+  `button_target` VARCHAR(60)  NOT NULL DEFAULT '' COMMENT 'Id del producto o de la sección',
+  `starts_on`     DATE         NULL DEFAULT NULL COMMENT 'Primer día visible (hora de Chile); NULL = desde ya',
+  `ends_on`       DATE         NULL DEFAULT NULL COMMENT 'Último día visible (hora de Chile); NULL = sin término',
+  `active`        TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = oculta',
+  `sort_order`    INT          NOT NULL DEFAULT 0 COMMENT 'Menor = aparece antes',
+  `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Promociones y noticias del popup de inicio';
+
+-- ---------------------------------------------------------------------
 -- Contraseña de la intranet cambiada por el usuario (vacía = vale la de la configuración)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS `admin_credenciales`;
@@ -255,6 +279,12 @@ INSERT INTO `product_variants` (`product_id`, `id`, `label`, `price`, `regular_p
   ('pack-trio-aromas', 'pack', 'Pack', 24900, 29970, 0),
   ('pack-suspiro-esencias', 'pack', 'Pack', 26900, 31970, 0),
   ('pack-pasion-olfativa', 'pack', 'Pack', 35900, 41970, 0);
+
+INSERT INTO `products` (`id`, `name`, `description`, `category`, `image_url`, `aroma_required`, `in_stock`, `active`, `sort_order`) VALUES
+  ('perfume-telas-por-mayor', 'Perfume para telas por mayor', 'Litros para tu emprendimiento o tu marca propia. Mientras más litros llevas, menos pagas por cada uno. Puedes combinar aromas.', 'refil-esencias', NULL, 1, 1, 1, 120);
+
+INSERT INTO `product_variants` (`product_id`, `id`, `label`, `price`, `regular_price`, `price_tiers`, `max_qty`, `sort_order`) VALUES
+  ('perfume-telas-por-mayor', '1l', '1 litro', 24900, NULL, '[{"min":5,"price":19900},{"min":10,"price":18500}]', 10, 0);
 
 INSERT INTO `aromas` (`name`, `group_name`, `sort_order`) VALUES
   ('Limón de Capri', 'Cítricos y frescos', 10),

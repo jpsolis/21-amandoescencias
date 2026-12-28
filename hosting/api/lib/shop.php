@@ -98,8 +98,15 @@ function shop_checkout(): Response
         return json_out(['error' => 'Demasiados productos en un solo pedido.'], 400);
     }
     $catalog = load_catalog(false);
+    $format = static fn($raw): string => is_array($raw) ? (string)($raw['productId'] ?? '') . '|' . (string)($raw['variantId'] ?? '') : '';
+    // Unidades por formato en todo el carro: los distintos aromas suman para el precio por cantidad y el máximo.
+    $units = [];
+    foreach ($items as $raw) {
+        $units[$format($raw)] = ($units[$format($raw)] ?? 0) + max(0, (int)to_int(is_array($raw) ? $raw['qty'] ?? null : null));
+    }
     $lines = [];
     foreach ($items as $raw) {
+        $tierQty = $units[$format($raw)];
         $raw = is_array($raw) ? $raw : [];
         $priced = price_line([
             'productId' => (string)($raw['productId'] ?? ''),
@@ -107,7 +114,7 @@ function shop_checkout(): Response
             'aroma'     => isset($raw['aroma']) ? (string)$raw['aroma'] : null,
             'aromas'    => isset($raw['aromas']) && is_array($raw['aromas']) ? array_slice($raw['aromas'], 0, MAX_AROMA_SLOTS) : null,
             'qty'       => to_int($raw['qty'] ?? null),
-        ], $catalog);
+        ], $catalog, $tierQty);
         if (is_string($priced)) {
             return json_out(['error' => $priced], 400);
         }

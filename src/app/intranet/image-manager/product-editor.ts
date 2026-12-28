@@ -12,15 +12,18 @@ import {
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators, type FormControl } from '@angular/forms';
 import { Icon } from '../../components/icon';
-import { CATEGORIES, MAX_AROMA_SLOTS, type Category, type Product } from '../../data/catalog';
+import { CATEGORIES, MAX_AROMA_SLOTS, MAX_PRICE_TIERS, MAX_QTY_PER_LINE, type Category, type Product, type Variant } from '../../data/catalog';
 import { AdminApi, ApiError } from '../admin-api.service';
 import { ACCEPTED_TYPES, prepareImage, slugify, uniqueSlug } from './image-utils';
 
+type TierForm = FormGroup<{ min: FormControl<number | null>; price: FormControl<number | null> }>;
 type VariantForm = FormGroup<{
   id: FormControl<string>;
   label: FormControl<string>;
   price: FormControl<number | null>;
   regularPrice: FormControl<number | null>;
+  priceTiers: FormArray<TierForm>;
+  maxQty: FormControl<number | null>;
 }>;
 
 /** Panel para crear o editar un producto (imagen, datos, formatos y opciones). */
@@ -48,6 +51,8 @@ export class ProductEditor implements OnInit {
 
   protected readonly categories = CATEGORIES;
   protected readonly maxSlots = MAX_AROMA_SLOTS;
+  protected readonly maxTiers = MAX_PRICE_TIERS;
+  protected readonly defaultMaxQty = MAX_QTY_PER_LINE;
   protected readonly accept = ACCEPTED_TYPES.join(',');
   protected readonly isNew = computed(() => !this.product());
   protected readonly image = signal<string | null>(null);
@@ -104,7 +109,7 @@ export class ProductEditor implements OnInit {
         sortOrder: p.sortOrder ?? 0,
       });
       this.form.controls.id.disable();
-      p.variants.forEach((v) => this.variants.push(this.variantGroup(v.id, v.label, v.price, v.regularPrice ?? null)));
+      p.variants.forEach((v) => this.variants.push(this.variantGroup(v)));
       (p.aromaSlots ?? []).forEach((s) => this.addSlot(s));
       this.image.set(p.image ?? null);
     } else {
@@ -131,15 +136,30 @@ export class ProductEditor implements OnInit {
   // ------------------------------------------------------------ formatos
 
   protected addVariant(): void {
-    this.variants.push(this.variantGroup('', '', null, null));
+    this.variants.push(this.variantGroup());
   }
 
   protected removeVariant(index: number): void {
     if (this.variants.length > 1) this.variants.removeAt(index);
   }
 
-  private variantGroup(id: string, label: string, price: number | null, regularPrice: number | null): VariantForm {
+  protected addTier(i: number, min: number | null = null, price: number | null = null): void {
+    this.variants.at(i).controls.priceTiers.push(this.tierGroup(min, price));
+  }
+
+  private tierGroup(min: number | null, price: number | null): TierForm {
+    const whole = Validators.pattern(/^\d+$/);
     return this.fb.group({
+      min: this.fb.control<number | null>(min, [Validators.required, Validators.min(2), Validators.max(1000), whole]),
+      price: this.fb.control<number | null>(price, [Validators.required, Validators.min(1), whole]),
+    });
+  }
+
+  private variantGroup(v?: Variant): VariantForm {
+    const { id = '', label = '', price = null, regularPrice = null, maxQty = null } = v ?? {};
+    return this.fb.group({
+      priceTiers: this.fb.array((v?.priceTiers ?? []).map((t) => this.tierGroup(t.min, t.price))),
+      maxQty: this.fb.control<number | null>(maxQty, [Validators.min(1), Validators.max(100), Validators.pattern(/^\d+$/)]),
       id: this.fb.nonNullable.control(id),
       label: this.fb.nonNullable.control(label, [Validators.required, Validators.maxLength(40)]),
       price: this.fb.control<number | null>(price, [Validators.required, Validators.min(1), Validators.max(10_000_000), Validators.pattern(/^\d+$/)]),
@@ -155,6 +175,14 @@ export class ProductEditor implements OnInit {
     const { price, regularPrice } = g.getRawValue();
     if (regularPrice != null && price != null && regularPrice <= price) return 'El precio normal debe ser mayor que el precio de venta.';
     if (g.controls.regularPrice.invalid) return 'El precio normal debe ser un número entero.';
+    if (g.controls.priceTiers.invalid) return 'En los precios por cantidad, escribe desde cuántas unidades (2 o más) y su precio.';
+    let previous = { min: 1, price: Number(price) };
+    for (const t of sortedTiers(g)) {
+      if (t.min === previous.min) return `Hay dos precios desde ${t.min} unidades.`;
+      if (t.price >= previous.price) return `El precio desde ${t.min} unidades debe ser menor que el anterior.`;
+      previous = t;
+    }
+    if (g.controls.maxQty.invalid) return 'El máximo por compra debe ser un número entre 1 y 100.';
     return '';
   }
 
@@ -247,13 +275,14 @@ export class ProductEditor implements OnInit {
       inStock: raw.inStock,
       active: raw.active,
       sortOrder: Number(raw.sortOrder),
-      variants: raw.variants.map((v) => {
+      variants: raw.variants.map((v, i) => {
         let id = v.id;
         if (!id) {
           id = uniqueSlug(v.label, used, 'formato');
           used.add(id);
         }
-        return { id, label: v.label.trim(), price: Number(v.price), regularPrice: v.regularPrice == null ? null : Number(v.regularPrice) };
+        return { id, label: v.label.trim(), price: Number(v.price), regularPrice: v.regularPrice == null ? null : Number(v.regularPrice),
+          priceTiers: sortedTiers(this.variants.at(i)), maxQty: v.maxQty == null ? null : Number(v.maxQty) };
       }),
     };
 
@@ -306,4 +335,11 @@ export class ProductEditor implements OnInit {
     this.uploaded = [];
     await Promise.all(pending.map((u) => this.api.deleteImage(u).catch(() => undefined)));
   }
+}
+
+function sortedTiers(variant: VariantForm): { min: number; price: number }[] {
+  return variant.controls.priceTiers
+    .getRawValue()
+    .map((t) => ({ min: Number(t.min), price: Number(t.price) }))
+    .sort((a, b) => a.min - b.min);
 }

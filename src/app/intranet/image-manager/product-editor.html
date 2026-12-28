@@ -100,6 +100,36 @@
                       [attr.aria-label]="'Quitar formato ' + (g.controls.label.value || i + 1)">
                 <app-icon name="trash" />
               </button>
+              <details class="full by-qty" [open]="g.controls.priceTiers.length > 0 || g.controls.maxQty.value !== null">
+                <summary>Precio por cantidad (opcional)</summary>
+                <p class="help">Cada precio es por unidad. Los distintos aromas se suman para alcanzar la cantidad.</p>
+                <div formArrayName="priceTiers" class="tiers">
+                  @for (t of g.controls.priceTiers.controls; track t; let j = $index) {
+                    <div class="tier" [formGroupName]="j">
+                      <div class="field">
+                        <label [for]="'v-tmin-' + i + '-' + j">Desde (unidades)</label>
+                        <input [id]="'v-tmin-' + i + '-' + j" type="number" min="2" step="1" inputmode="numeric" formControlName="min" placeholder="5" />
+                      </div>
+                      <div class="field">
+                        <label [for]="'v-tprice-' + i + '-' + j">Precio por unidad</label>
+                        <input [id]="'v-tprice-' + i + '-' + j" type="number" min="1" step="1" inputmode="numeric" formControlName="price" placeholder="19900" />
+                      </div>
+                      <button type="button" class="icon-btn" (click)="g.controls.priceTiers.removeAt(j)" [attr.aria-label]="'Quitar precio por cantidad ' + (j + 1)">
+                        <app-icon name="trash" />
+                      </button>
+                    </div>
+                  }
+                </div>
+                @if (g.controls.priceTiers.length < maxTiers) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="addTier(i)"><app-icon name="plus" /> Agregar precio por cantidad</button>
+                }
+                <div class="field max">
+                  <label [for]="'v-max-' + i">Máximo por compra</label>
+                  <input [id]="'v-max-' + i" type="number" min="1" max="100" step="1" inputmode="numeric" formControlName="maxQty"
+                         [placeholder]="defaultMaxQty" [attr.aria-describedby]="'v-max-help-' + i" />
+                  <p class="help" [id]="'v-max-help-' + i">Total por compra, sumando todos los aromas. Vacío = {{ defaultMaxQty }} por aroma.</p>
+                </div>
+              </details>
               @if (variantError(i); as msg) { <p class="error-text full">{{ msg }}</p> }
             </fieldset>
           }

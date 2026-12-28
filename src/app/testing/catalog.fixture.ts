@@ -25,6 +25,10 @@ export const CATALOG_FIXTURE: Catalog = {
       aromaRequired: false, aromaSlots: ['Home spray 250 ml', 'Home spray 250 ml', 'Vela'], inStock: true, variants: [{ id: 'pack', label: 'Pack', price: 24900, regularPrice: 29970 }],
     },
     {
+      id: 'telas', name: 'Perfume para telas por mayor', category: 'refil-esencias', description: '', aromaRequired: true, inStock: true,
+      variants: [{ id: '1l', label: '1 litro', price: 24900, maxQty: 10, priceTiers: [{ min: 5, price: 19900 }, { min: 10, price: 18500 }] }],
+    },
+    {
       id: 'oculto', name: 'Producto oculto', category: 'hogar', description: '', aromaRequired: false, inStock: true, active: false,
       variants: [{ id: 'u', label: 'Unidad', price: 1000 }],
     },

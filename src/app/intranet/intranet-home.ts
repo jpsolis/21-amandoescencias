@@ -65,6 +65,16 @@ import { AdminApi } from './admin-api.service';
           </a>
         </li>
         <li>
+          <a routerLink="/intranet/novedades" class="panel-card tool">
+            <span class="ico" aria-hidden="true"><app-icon name="megaphone" /></span>
+            <span>
+              <strong>Novedades</strong>
+              <span class="desc">Promociones y noticias que se abren al entrar a la página.</span>
+            </span>
+            <app-icon name="arrow-right" />
+          </a>
+        </li>
+        <li>
           <a routerLink="/intranet/manual" class="panel-card tool">
             <span class="ico" aria-hidden="true"><app-icon name="book" /></span>
             <span>

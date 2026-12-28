@@ -1,0 +1,154 @@
+<dialog #dialog class="editor" aria-labelledby="nw-ed-title" (close)="onClose()">
+  <form class="shell" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <header class="top">
+      <h2 id="nw-ed-title">{{ isNew() ? 'Nueva novedad' : 'Editar novedad' }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" aria-label="Cerrar sin guardar">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+    <div class="body">
+      <!-- Imagen -->
+      <section class="block" aria-labelledby="nw-ed-img">
+        <h3 id="nw-ed-img">Imagen</h3>
+        <div class="image-row">
+          <div class="preview" [class.empty]="!image()">
+            @if (image(); as img) {
+              <img [src]="img" alt="Vista previa de la imagen de la novedad" />
+            } @else {
+              <app-icon name="image" />
+            }
+            @if (uploading()) {
+              <div class="busy" role="status"><span class="spinner" aria-hidden="true"></span> Subiendo…</div>
+            }
+          </div>
+          <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+            <app-icon name="upload" />
+            <p>Arrastra una imagen aquí o</p>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Elegir archivo
+              <input type="file" [accept]="accept" (change)="onFileInput($event)" [disabled]="uploading()" />
+            </label>
+            <p class="help">Opcional. JPG, PNG, WebP o AVIF. Se muestra completa, sin recortes.</p>
+            @if (image()) {
+              <button type="button" class="link-btn" (click)="removeImage()">Quitar imagen</button>
+            }
+          </div>
+        </div>
+        @if (imageError()) {
+          <p class="error-text" role="alert">{{ imageError() }}</p>
+        }
+      </section>
+
+      <!-- Contenido -->
+      <section class="block" aria-labelledby="nw-ed-data">
+        <h3 id="nw-ed-data">Contenido</h3>
+        <div class="field">
+          <label for="nw-ed-kind">Tipo</label>
+          <select id="nw-ed-kind" formControlName="kind">
+            <option value="promocion">Promoción</option>
+            <option value="noticia">Noticia</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nw-ed-title-in">Título <span aria-hidden="true">*</span></label>
+          <input id="nw-ed-title-in" formControlName="title" required maxlength="100" placeholder="Home Spray con 20% de descuento" [attr.aria-invalid]="invalid('title')" />
+          @if (invalid('title')) { <p class="error-text">Escribe el título (3 a 100 caracteres).</p> }
+        </div>
+        <div class="field">
+          <label for="nw-ed-desc">Descripción</label>
+          <textarea id="nw-ed-desc" formControlName="description" rows="4" maxlength="500" aria-describedby="nw-ed-desc-help"></textarea>
+          <p class="help" id="nw-ed-desc-help">Opcional. Máx. 500 caracteres. No cambia los precios de la tienda.</p>
+        </div>
+      </section>
+
+      <!-- Botón -->
+      <section class="block" aria-labelledby="nw-ed-btn">
+        <h3 id="nw-ed-btn">Botón</h3>
+        <div class="field">
+          <label for="nw-ed-btype">Al presionarlo</label>
+          <select id="nw-ed-btype" formControlName="buttonType">
+            <option value="ninguno">Sin botón</option>
+            <option value="producto">Ir a un producto de la tienda</option>
+            <option value="seccion">Ir a una sección de la página</option>
+            <option value="whatsapp">Abrir WhatsApp</option>
+          </select>
+        </div>
+        @if (data().buttonType === 'producto') {
+          <div class="field">
+            <label for="nw-ed-product">Producto</label>
+            <select id="nw-ed-product" formControlName="product">
+              <option value="">Elige un producto</option>
+              @for (p of products(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+            </select>
+          </div>
+        }
+        @if (data().buttonType === 'seccion') {
+          <div class="field">
+            <label for="nw-ed-section">Sección</label>
+            <select id="nw-ed-section" formControlName="section">
+              @for (s of sections; track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+            </select>
+          </div>
+        }
+        @if (data().buttonType !== 'ninguno') {
+          <div class="field">
+            <label for="nw-ed-btext">Texto del botón <span aria-hidden="true">*</span></label>
+            <input id="nw-ed-btext" formControlName="buttonText" maxlength="40" placeholder="Ver producto" />
+          </div>
+          @if (submitted() && buttonError()) { <p class="error-text">{{ buttonError() }}</p> }
+        }
+      </section>
+
+      <!-- Publicación -->
+      <section class="block" aria-labelledby="nw-ed-opt">
+        <h3 id="nw-ed-opt">Publicación</h3>
+        <div class="two even">
+          <div class="field">
+            <label for="nw-ed-from">Desde</label>
+            <input id="nw-ed-from" type="date" formControlName="startsOn" />
+          </div>
+          <div class="field">
+            <label for="nw-ed-to">Hasta</label>
+            <input id="nw-ed-to" type="date" formControlName="endsOn" />
+          </div>
+        </div>
+        <p class="help">Opcionales. Ambos días se incluyen. Sin "Hasta", se muestra hasta que la ocultes.</p>
+        @if (datesError()) { <p class="error-text" role="alert">{{ datesError() }}</p> }
+        <label class="check"><input type="checkbox" formControlName="active" /> Visible en la página</label>
+      </section>
+
+      <section class="block" aria-labelledby="nw-ed-prev">
+        <h3 id="nw-ed-prev">Vista previa</h3>
+        <div class="sample" inert><app-news-slide [item]="data()" /></div>
+      </section>
+
+      @if (!isNew()) {
+        <section class="block danger" aria-labelledby="nw-ed-del">
+          <h3 id="nw-ed-del">Eliminar novedad</h3>
+          @if (!confirmDelete()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(true)"><app-icon name="trash" /> Eliminar novedad</button>
+          } @else {
+            <p>¿Eliminar <strong>{{ item()?.title }}</strong>? Esta acción no se puede deshacer.</p>
+            <div class="row">
+              <button type="button" class="btn btn-danger btn-sm" (click)="remove()" [disabled]="deleting()">
+                {{ deleting() ? 'Eliminando…' : 'Sí, eliminar' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDelete.set(false)">Cancelar</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="foot">
+      @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+      <div class="row">
+        <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || uploading()">
+          @if (saving()) { <span class="spinner" aria-hidden="true"></span> Guardando… } @else { <app-icon name="check" /> Guardar }
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>

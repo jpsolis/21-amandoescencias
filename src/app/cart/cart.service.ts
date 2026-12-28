@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { MAX_QTY_PER_LINE, aromaSlots, type Product, type Variant } from '../data/catalog';
+import { aromaSlots, roomFor, unitPrice, type Product, type Variant } from '../data/catalog';
 import { CatalogService } from '../catalog/catalog.service';
 
 export interface CartItem {
@@ -16,7 +16,13 @@ export interface CartItem {
 export interface CartLineView extends CartItem {
   product: Product;
   variant: Variant;
+  /** Precio de cada unidad según la cantidad total de ese formato en el carro. */
+  unitPrice: number;
   subtotal: number;
+  /** No se puede sumar otra unidad. */
+  atMax: boolean;
+  /** Mostrar el aviso de máximo por compra (solo en la última línea de ese formato). */
+  maxNote: boolean;
 }
 
 const STORAGE_KEY = 'amando-cart-v1';
@@ -36,16 +42,24 @@ export class CartService {
    * Líneas con datos del catálogo. Descarta productos que ya no existen y packs cuyos
    * aromas no calzan con sus componentes actuales (ej: carros guardados antes del cambio).
    */
-  readonly lines = computed<CartLineView[]>(() =>
-    this.items().flatMap((item) => {
+  readonly lines = computed<CartLineView[]>(() => {
+    const items = this.items();
+    return items.flatMap((item) => {
       const product = this.catalog.find(item.productId);
       const variant = product?.variants.find((v) => v.id === item.variantId);
       if (!product || !variant) return [];
       const slots = aromaSlots(product);
       if (slots.length > 0 && item.aromas?.length !== slots.length) return [];
-      return [{ ...item, aromas: slots.length > 0 ? item.aromas : null, product, variant, subtotal: variant.price * item.qty }];
-    }),
-  );
+      const units = unitsOf(items, item.productId, item.variantId);
+      const price = unitPrice(variant, units);
+      const atMax = item.qty >= roomFor(variant, units - item.qty);
+      const last = items.filter((i) => i.productId === item.productId && i.variantId === item.variantId).at(-1);
+      return [{
+        ...item, aromas: slots.length > 0 ? item.aromas : null, product, variant, unitPrice: price, subtotal: price * item.qty,
+        atMax, maxNote: atMax && variant.maxQty != null && last === item,
+      }];
+    });
+  });
   readonly count = computed(() => this.lines().reduce((n, l) => n + l.qty, 0));
   readonly total = computed(() => this.lines().reduce((n, l) => n + l.subtotal, 0));
   readonly hasUnavailable = computed(() => this.lines().some((l) => !l.product.inStock));
@@ -76,21 +90,34 @@ export class CartService {
     this.addItem({ productId, variantId, aroma: null, aromas: [...aromas] }, qty);
   }
 
+  /** Unidades de un formato en el carro, sumando todos sus aromas. */
+  units(productId: string, variantId: string): number {
+    return unitsOf(this.items(), productId, variantId);
+  }
+
+  /** Recorta la cantidad de una línea al máximo, contando las otras líneas del mismo formato. */
+  private limit(list: CartItem[], item: Pick<CartItem, 'productId' | 'variantId'>, key: string, qty: number): number {
+    const variant = this.catalog.find(item.productId)?.variants.find((v) => v.id === item.variantId);
+    if (!variant) return qty;
+    return Math.min(roomFor(variant, unitsOf(list.filter((i) => i.key !== key), item.productId, item.variantId)), qty);
+  }
+
   private addItem(item: Omit<CartItem, 'key' | 'qty'>, qty: number): void {
     const key = [item.productId, item.variantId, item.aroma ?? '', ...(item.aromas ?? [])].join('|');
     this.items.update((list) => {
       const existing = list.find((i) => i.key === key);
       if (existing) {
-        return list.map((i) => (i.key === key ? { ...i, qty: Math.min(MAX_QTY_PER_LINE, i.qty + qty) } : i));
+        return list.map((i) => (i.key === key ? { ...i, qty: Math.max(1, this.limit(list, i, key, i.qty + qty)) } : i));
       }
-      return [...list, { ...item, key, qty: Math.min(MAX_QTY_PER_LINE, qty) }];
+      const allowed = this.limit(list, item, key, qty);
+      return allowed > 0 ? [...list, { ...item, key, qty: allowed }] : list;
     });
     this.isOpen.set(true);
   }
 
   setQty(key: string, qty: number): void {
     if (qty < 1) return this.remove(key);
-    this.items.update((list) => list.map((i) => (i.key === key ? { ...i, qty: Math.min(MAX_QTY_PER_LINE, qty) } : i)));
+    this.items.update((list) => list.map((i) => (i.key === key ? { ...i, qty: Math.max(1, this.limit(list, i, key, qty)) } : i)));
   }
 
   remove(key: string): void {
@@ -120,6 +147,10 @@ export class CartService {
       return [];
     }
   }
+}
+
+function unitsOf(items: CartItem[], productId: string, variantId: string): number {
+  return items.reduce((n, i) => (i.productId === productId && i.variantId === variantId ? n + i.qty : n), 0);
 }
 
 export const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });

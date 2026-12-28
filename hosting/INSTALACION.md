@@ -106,6 +106,19 @@ Activa *Configuración → Mostrar archivos ocultos* para verificar que estén l
   imagen o ícono, visible/oculto y orden. Son informativas: "Consultar" abre WhatsApp y sus precios no
   se conectan con los de la tienda. Máximo 50.
 
+## Novedades (popup de inicio) y precio por mayor
+- **Actualizar la base de datos una sola vez** (si se creó antes del 28-12-2026): en phpMyAdmin →
+  base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar
+  `database/2026-12-28_novedades_y_precio_por_mayor.sql`. Crea la tabla `novedades`, agrega las columnas
+  `price_tiers` y `max_qty` a `product_variants` y crea el producto "Perfume para telas por mayor". Si aparece
+  el error #1050, ya estaba aplicada. Mientras no se aplique, la página funciona igual que antes.
+- **Novedades** (intranet → *Novedades*): promociones y noticias en un solo popup, máximo 5 visibles o programadas.
+  Las fechas son días completos en hora de Chile. Cada visitante lo ve una vez al día, y otra vez si se
+  publica o cambia una novedad. No se abre al volver de un pago.
+- **Precio por cantidad** (intranet → *Productos* → Editar → Formatos y precios): cada formato puede tener hasta
+  5 precios según la cantidad y un máximo por compra (sin definir, 20). Los distintos aromas del mismo formato
+  se suman, tanto para el precio como para el máximo por compra. El servidor recalcula siempre el cobro.
+
 ## Portada (foto principal de la página)
 - **Actualizar la base de datos una sola vez** (si se creó antes del 28-12-2026): en phpMyAdmin →
   base `amandoes_db_amandoescencias` → pestaña SQL → ejecutar `database/2026-12-28_portada.sql`.

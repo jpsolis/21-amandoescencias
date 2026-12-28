@@ -11,6 +11,7 @@ import { PackAromas } from '../components/pack-aromas';
 import { PaymentResult } from '../components/payment-result';
 import { Testimonials } from '../components/testimonials';
 import { Contact } from '../components/contact';
+import { NewsPopup } from '../components/news-popup';
 import { SiteFooter } from '../components/site-footer';
 import { WhatsappFloat } from '../components/whatsapp-float';
 
@@ -18,7 +19,7 @@ import { WhatsappFloat } from '../components/whatsapp-float';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteHeader, Hero, Services, Shop, Offers, Packs, Courses, Testimonials, Contact, SiteFooter, WhatsappFloat, CartDrawer, PackAromas, PaymentResult],
+  imports: [SiteHeader, Hero, Services, Shop, Offers, Packs, Courses, Testimonials, Contact, SiteFooter, WhatsappFloat, CartDrawer, PackAromas, PaymentResult, NewsPopup],
   templateUrl: './home-page.html',
 })
 export class HomePage {}

@@ -6,6 +6,9 @@ declare(strict_types=1);
 const CATEGORY_IDS = ['hogar', 'auto-viaje', 'refil-esencias', 'packs'];
 const MAX_QTY_PER_LINE = 20;
 const MAX_PRICE = 10000000;
+/** Precios por cantidad de un formato, además del precio base. */
+const MAX_PRICE_TIERS = 5;
+const MAX_QTY_LIMIT = 100;
 const SLUG_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 const MAX_AROMA_SLOTS = 10;
 const MAX_LINE_TITLE = 250;
@@ -18,7 +21,7 @@ function load_catalog(bool $includeInactive = false): array
     $pdo = db();
     $where = $includeInactive ? '' : 'WHERE active = 1';
     $products = $pdo->query("SELECT * FROM products $where ORDER BY sort_order, name")->fetchAll();
-    $variants = $pdo->query('SELECT product_id, id, label, price, regular_price FROM product_variants ORDER BY product_id, sort_order')->fetchAll();
+    $variants = $pdo->query('SELECT * FROM product_variants ORDER BY product_id, sort_order')->fetchAll();
     $aromas = $pdo->query('SELECT name, group_name FROM aromas ORDER BY sort_order, name')->fetchAll();
 
     $byProduct = [];
@@ -28,6 +31,8 @@ function load_catalog(bool $includeInactive = false): array
             'label'        => (string)$v['label'],
             'price'        => (int)$v['price'],
             'regularPrice' => $v['regular_price'] === null ? null : (int)$v['regular_price'],
+            'priceTiers'   => decode_price_tiers($v['price_tiers'] ?? null),
+            'maxQty'       => isset($v['max_qty']) ? (int)$v['max_qty'] : null,
         ];
     }
 
@@ -76,6 +81,37 @@ function decode_aroma_slots($raw): array
     return is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
 }
 
+/** Precios por cantidad (columna JSON price_tiers), de menor a mayor cantidad: [['min' => 5, 'price' => 19900]]. */
+function decode_price_tiers($raw): array
+{
+    $list = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+    return is_array($list)
+        ? array_map(static fn($t) => ['min' => (int)$t['min'], 'price' => (int)$t['price']], array_values($list))
+        : [];
+}
+
+/** ¿Ya se aplicó la migración database/2026-12-28_novedades_y_precio_por_mayor.sql? */
+function has_price_tiers_column(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (bool)db()->query("SHOW COLUMNS FROM product_variants LIKE 'price_tiers'")->fetch();
+    }
+    return $has;
+}
+
+/** Precio de cada unidad al llevar $qty en total de ese formato. */
+function unit_price(array $variant, int $qty): int
+{
+    $price = $variant['price'];
+    foreach ($variant['priceTiers'] ?? [] as $tier) {
+        if ($qty >= $tier['min']) {
+            $price = $tier['price'];
+        }
+    }
+    return $price;
+}
+
 /** ¿Ya se aplicó la migración database/2026-12-16_aromas_por_pack.sql? */
 function has_aroma_slots_column(): bool
 {
@@ -88,10 +124,11 @@ function has_aroma_slots_column(): bool
 
 /**
  * Valida una línea del carro contra el catálogo y calcula su precio.
+ * $tierQty: unidades del mismo formato en todo el carro (los distintos aromas suman para el precio por cantidad).
  * Devuelve el arreglo de la línea o un string con el error.
  * @return array|string
  */
-function price_line(array $line, array $catalog)
+function price_line(array $line, array $catalog, int $tierQty = 0)
 {
     $product = null;
     foreach ($catalog['products'] as $p) {
@@ -117,9 +154,15 @@ function price_line(array $line, array $catalog)
         return 'Formato no válido para ' . $product['name'] . '.';
     }
     $qty = $line['qty'];
-    if (!is_int($qty) || $qty < 1 || $qty > MAX_QTY_PER_LINE) {
-        return 'Cantidad no válida para ' . $product['name'] . '.';
+    $max = $variant['maxQty'] ?? MAX_QTY_PER_LINE;
+    if (!is_int($qty) || $qty < 1 || $qty > $max) {
+        return 'Cantidad no válida para ' . $product['name'] . ' (máximo ' . $max . ').';
     }
+    // El máximo propio del formato es por compra: cuenta juntos todos sus aromas.
+    if (isset($variant['maxQty']) && $tierQty > $max) {
+        return 'Puedes comprar hasta ' . $max . ' de ' . $product['name'] . ' por pedido, sumando todos los aromas.';
+    }
+    $unitPrice = unit_price($variant, max($qty, $tierQty));
     $all = [];
     foreach ($catalog['aromaGroups'] as $g) {
         $all = array_merge($all, $g['aromas']);
@@ -167,12 +210,41 @@ function price_line(array $line, array $catalog)
         }, $slots, $aromas),
         'qty'       => $qty,
         'title'     => $title,
-        'unitPrice' => $variant['price'],
-        'subtotal'  => $variant['price'] * $qty,
+        'unitPrice' => $unitPrice,
+        'subtotal'  => $unitPrice * $qty,
     ];
 }
 
 // ---------------------------------------------------------------- intranet
+
+/** Precios por cantidad: cada uno desde más unidades y más barato que el anterior. @return array|string */
+function parse_price_tiers($raw, int $basePrice, string $label)
+{
+    $tiers = [];
+    foreach (is_array($raw) ? $raw : [] as $t) {
+        $min = to_int($t['min'] ?? null);
+        $price = to_int($t['price'] ?? null);
+        if ($min === null || $min < 2 || $min > 1000 || $price === null || $price < 1) {
+            return 'Revisa los precios por cantidad de "' . $label . '": cantidad desde 2 y precio mayor que 0.';
+        }
+        $tiers[] = ['min' => $min, 'price' => $price];
+    }
+    if (count($tiers) > MAX_PRICE_TIERS) {
+        return 'Máximo ' . MAX_PRICE_TIERS . ' precios por cantidad en "' . $label . '".';
+    }
+    usort($tiers, static fn($a, $b) => $a['min'] <=> $b['min']);
+    $previous = ['min' => 1, 'price' => $basePrice];
+    foreach ($tiers as $t) {
+        if ($t['min'] === $previous['min']) {
+            return 'Hay dos precios para la misma cantidad en "' . $label . '".';
+        }
+        if ($t['price'] >= $previous['price']) {
+            return 'En "' . $label . '", el precio desde ' . $t['min'] . ' unidades debe ser menor que el anterior.';
+        }
+        $previous = $t;
+    }
+    return $tiers;
+}
 
 /** @return array|string producto normalizado o mensaje de error */
 function parse_product($raw)
@@ -232,8 +304,20 @@ function parse_product($raw)
         if ($regularRaw !== null && $regularRaw !== '' && ($regular === null || $regular <= $price || $regular > MAX_PRICE)) {
             return 'El precio normal de "' . $label . '" debe ser mayor que el precio de venta.';
         }
+        $tiers = parse_price_tiers($v['priceTiers'] ?? null, $price, $label);
+        if (is_string($tiers)) {
+            return $tiers;
+        }
+        $maxRaw = $v['maxQty'] ?? null;
+        $maxQty = ($maxRaw === null || $maxRaw === '') ? null : to_int($maxRaw);
+        if ($maxRaw !== null && $maxRaw !== '' && ($maxQty === null || $maxQty < 1 || $maxQty > MAX_QTY_LIMIT)) {
+            return 'El máximo por compra de "' . $label . '" debe ser un número entre 1 y ' . MAX_QTY_LIMIT . '.';
+        }
+        if (($tiers || $maxQty !== null) && !has_price_tiers_column()) {
+            return 'Falta preparar la base de datos: aplica database/2026-12-28_novedades_y_precio_por_mayor.sql en phpMyAdmin.';
+        }
         $ids[$vid] = true;
-        $variants[] = ['id' => $vid, 'label' => $label, 'price' => $price, 'regularPrice' => $regular];
+        $variants[] = ['id' => $vid, 'label' => $label, 'price' => $price, 'regularPrice' => $regular, 'priceTiers' => $tiers, 'maxQty' => $maxQty];
     }
 
     $rawSlots = isset($r['aromaSlots']) && is_array($r['aromaSlots']) ? $r['aromaSlots'] : [];
@@ -350,6 +434,13 @@ function image_in_use(string $url, string $exceptProductId = ''): bool
             return true;
         }
     }
+    if (news_table_exists()) {
+        $st = db()->prepare('SELECT COUNT(*) FROM novedades WHERE image_url = ?');
+        $st->execute([$url]);
+        if ((int)$st->fetchColumn() > 0) {
+            return true;
+        }
+    }
     try {
         $st = db()->prepare('SELECT COUNT(*) FROM vitrina_packs WHERE ? IN (image_main, image_2, image_3, image_4)');
         $st->execute([$url]);
@@ -389,6 +480,12 @@ function save_product(array $p, bool $isNew): void
         $ins = $pdo->prepare('INSERT INTO product_variants (product_id, id, label, price, regular_price, sort_order) VALUES (?, ?, ?, ?, ?, ?)');
         foreach ($p['variants'] as $i => $v) {
             $ins->execute([$p['id'], $v['id'], $v['label'], $v['price'], $v['regularPrice'], $i]);
+        }
+        if (has_price_tiers_column()) {
+            $upd = $pdo->prepare('UPDATE product_variants SET price_tiers = ?, max_qty = ? WHERE product_id = ? AND id = ?');
+            foreach ($p['variants'] as $v) {
+                $upd->execute([$v['priceTiers'] ? json_encode($v['priceTiers']) : null, $v['maxQty'], $p['id'], $v['id']]);
+            }
         }
         $pdo->commit();
     } catch (Throwable $e) {

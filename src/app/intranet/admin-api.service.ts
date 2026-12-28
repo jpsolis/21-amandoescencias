@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import type { AromaGroup, Catalog, Product } from '../data/catalog';
 import type { CourseEvent, CourseEventInput, Enrollment } from '../data/events';
 import type { HeroData } from '../data/hero';
+import type { NewsAdmin, NewsInput } from '../data/news';
 import type { OrderList, OrderTab, ShopOrder } from '../data/orders';
 import type { PackListAdmin, PackShowcaseAdmin } from '../data/packs';
 import type { ServiceInput, ServiceItem } from '../data/services';
@@ -136,6 +137,25 @@ export class AdminApi {
 
   async reorderServices(ids: number[]): Promise<ServiceItem[]> {
     return (await this.request<{ services: ServiceItem[] }>('PUT', '/services/orden', { ids })).services;
+  }
+
+  // ------------------------------------------------------------ novedades
+
+  async getNews(): Promise<NewsAdmin[]> {
+    return (await this.request<{ news: NewsAdmin[] }>('GET', '/news')).news;
+  }
+
+  /** Crea (id null) o actualiza una novedad. */
+  saveNews(data: NewsInput, id: number | null): Promise<NewsAdmin> {
+    return id === null ? this.request<NewsAdmin>('POST', '/news', data) : this.request<NewsAdmin>('PUT', `/news/${id}`, data);
+  }
+
+  async deleteNews(id: number): Promise<void> {
+    await this.request<unknown>('DELETE', `/news/${id}`);
+  }
+
+  async reorderNews(ids: number[]): Promise<NewsAdmin[]> {
+    return (await this.request<{ news: NewsAdmin[] }>('PUT', '/news/orden', { ids })).news;
   }
 
   // ------------------------------------------------------------ portada
