@@ -246,6 +246,21 @@ function parse_price_tiers($raw, int $basePrice, string $label)
     return $tiers;
 }
 
+/** Precios por cantidad y máximo guardados de cada formato: ['1l' => ['priceTiers' => [...], 'maxQty' => 10]]. */
+function saved_quantity_prices(string $productId): array
+{
+    if (!has_price_tiers_column()) {
+        return [];
+    }
+    $st = db()->prepare('SELECT id, price_tiers, max_qty FROM product_variants WHERE product_id = ?');
+    $st->execute([$productId]);
+    $saved = [];
+    foreach ($st->fetchAll() as $v) {
+        $saved[$v['id']] = ['priceTiers' => decode_price_tiers($v['price_tiers']), 'maxQty' => $v['max_qty']];
+    }
+    return $saved;
+}
+
 /** @return array|string producto normalizado o mensaje de error */
 function parse_product($raw)
 {
@@ -285,9 +300,12 @@ function parse_product($raw)
     }
     $variants = [];
     $ids = [];
+    $saved = saved_quantity_prices($id);
     foreach ($rawVariants as $v) {
         $v = is_array($v) ? $v : [];
         $vid = clean($v['id'] ?? null, 30);
+        // Una pantalla abierta desde antes de esta función no envía estos campos: se conserva lo guardado.
+        $v += $saved[$vid] ?? [];
         $label = clean($v['label'] ?? null, 40);
         $price = to_int($v['price'] ?? null);
         $regularRaw = $v['regularPrice'] ?? null;
